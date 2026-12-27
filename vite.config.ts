@@ -14,7 +14,9 @@ function horsLigne(): Plugin {
     apply: 'build',
     generateBundle(_options, bundle) {
       const empreinte = createHash('sha256')
+      const empreinte3d = createHash('sha256')
       const fichiers: string[] = []
+      const trois: string[] = []
       for (const [nom, f] of Object.entries(bundle)) {
         fichiers.push(nom)
         empreinte.update(nom).update(f.type === 'chunk' ? f.code : f.source)
@@ -22,12 +24,15 @@ function horsLigne(): Plugin {
       for (const e of readdirSync('public', { recursive: true, withFileTypes: true })) {
         if (!e.isFile()) continue
         const chemin = `${e.parentPath}/${e.name}`
-        fichiers.push(chemin.replace(/^public\//, ''))
-        empreinte.update(chemin).update(readFileSync(chemin))
+        const est3d = chemin.startsWith('public/3d/')
+        ;(est3d ? trois : fichiers).push(chemin.replace(/^public\//, ''))
+        ;(est3d ? empreinte3d : empreinte).update(chemin).update(readFileSync(chemin))
       }
       // seuls les alphabets latins servent à l'app
       const utiles = fichiers.filter((n) => !/-(cyrillic|greek|vietnamese)/.test(n)).sort()
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: ecrireServiceWorker(BASE, empreinte.digest('hex').slice(0, 10), utiles) })
+      const v3d = empreinte3d.digest('hex').slice(0, 10)
+      const v = empreinte.update(v3d).digest('hex').slice(0, 10)
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: ecrireServiceWorker(BASE, v, utiles, { version: v3d, fichiers: trois.sort() }) })
     },
   }
 }

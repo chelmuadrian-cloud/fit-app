@@ -33,11 +33,11 @@ describe('installation', () => {
 
 describe('hors ligne', () => {
   it('n’efface jamais les caches des autres apps du domaine', () => {
-    expect(cachesPerimes(['fit-app-a', 'fit-app-b', 'autre-app-1', 'fit'], 'fit-app-b')).toEqual(['fit-app-a'])
+    expect(cachesPerimes(['fit-app-a', 'fit-app-b', 'fit-app-3d-x', 'fit-app-3d-y', 'autre-app-1', 'fit'], ['fit-app-b', 'fit-app-3d-y'])).toEqual(['fit-app-a', 'fit-app-3d-x'])
   })
   it('ne répond qu’aux adresses de l’app', () => {
     const ecoute: Record<string, (e: unknown) => void> = {}
-    const code = ecrireServiceWorker('/fit-app/', 'v1', ['index.html', 'a.js'])
+    const code = ecrireServiceWorker('/fit-app/', 'v1', ['index.html', 'a.js'], { version: 'x', fichiers: ['3d/m.js'] })
     runInNewContext(code, {
       URL, Promise, location: { origin: 'https://x.io' },
       self: { addEventListener: (n: string, f: (e: unknown) => void) => (ecoute[n] = f) },
@@ -54,5 +54,6 @@ describe('hors ligne', () => {
     expect(repond('https://ailleurs.io/fit-app/a.js')).toBe(false)
     expect(repond('https://x.io/fit-app/a.js', 'POST')).toBe(false)
     expect(code).toContain('["/fit-app/","/fit-app/a.js"]')
+    expect(code).toContain('["/fit-app/3d/m.js"]')
   })
 })

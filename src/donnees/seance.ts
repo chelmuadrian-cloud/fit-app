@@ -1,6 +1,16 @@
 import type { Catalogue, Exercice } from './exercices'
 import type { Ligne, Programme, Seance } from './programme'
 
+/** Libre : on touche l'écran à la fin de la série. Guidé : tout s'enchaîne au rythme des bips. */
+export type Preferences = { mode: 'libre' | 'guide'; tempo: number }
+export const PREFERENCES: Preferences = { mode: 'libre', tempo: 3 }
+export const TEMPO = { min: 2, max: 5, pas: 0.5 }
+export function lirePreferences(x: unknown): Preferences {
+  const p = x as Preferences | null | undefined
+  const tempo = typeof p?.tempo === 'number' && p.tempo >= TEMPO.min && p.tempo <= TEMPO.max ? p.tempo : PREFERENCES.tempo
+  return { mode: p?.mode === 'guide' ? 'guide' : 'libre', tempo }
+}
+
 /** poids en kg, null si l'exercice n'en a pas ou s'il n'est pas noté. nombre : répétitions, secondes ou mètres. */
 export type Serie = { poids: number | null; nombre: number; le: number }
 export type ExerciceFait = { exercice: string; nom: string; unite: Exercice['unite']; series: Serie[] }
@@ -28,9 +38,14 @@ export type EnCours = {
   /** Valeurs affichées pour la série à faire. */
   poids: number | null
   nombre: number
+  /** Absents d'une séance ouverte avant la version 0.5 : mode Libre. */
+  mode?: Preferences['mode']
+  tempo?: number
 }
 
 export const MISE_EN_PLACE = 5000
+/** En mode Guidé, le temps pour se préparer avant une série qui ne suit pas un repos. */
+export const PREPARATION = 8000
 /** Au-delà, on considère que la personne était partie : le trou ne compte pas entièrement dans la durée. */
 const TROU_MAX = 15 * 60_000
 
@@ -71,12 +86,12 @@ function preremplir(e: EnCours, faites: SeanceFaite[]): EnCours {
   }
 }
 
-export function commencer(s: Seance, cat: Catalogue, faites: SeanceFaite[], id: string, t: number): EnCours {
+export function commencer(s: Seance, cat: Catalogue, faites: SeanceFaite[], id: string, t: number, p: Preferences = PREFERENCES): EnCours {
   const lignes = s.exercices.map((l): LigneEnCours => {
     const e = cat.get(l.exercice)!
     return { ...l, nom: e.nom, unite: e.unite, charge: e.charge, faites: [], passe: false }
   })
-  return preremplir({ id, seance: s.id, nom: s.nom, debut: t, lignes, i: 0, phase: 'serie', finRepos: 0, chrono: null, pause: null, poids: null, nombre: 1 }, faites)
+  return preremplir({ id, seance: s.id, nom: s.nom, debut: t, lignes, i: 0, phase: 'serie', finRepos: 0, chrono: null, pause: null, poids: null, nombre: 1, mode: p.mode, tempo: p.tempo }, faites)
 }
 
 /* ---- Déroulement ---- */
@@ -105,9 +120,24 @@ function versSuivant(e: EnCours, faites: SeanceFaite[], phase: 'serie' | 'repos'
   return r
 }
 
+/** La série en cours se déroule-t-elle toute seule ? Une distance non : seule la personne sait quand elle arrive. */
+export const automatique = (e: EnCours) => e.mode === 'guide' && e.lignes[e.i].unite !== 'm'
+const tempoMs = (e: EnCours) => (e.tempo ?? PREFERENCES.tempo) * 1000
+/** Fin prévue de la série guidée, ou null si elle n'est pas lancée. */
+export function finPrevue(e: EnCours): number | null {
+  if (e.phase !== 'serie' || e.chrono === null || !automatique(e)) return null
+  const l = e.lignes[e.i]
+  return e.chrono + (l.unite === 's' ? l.max * 1000 : l.max * tempoMs(e))
+}
+/** Répétitions terminées à cet instant. */
+export const repetitions = (e: EnCours, t: number) => (e.chrono === null ? 0 : Math.max(0, Math.min(e.lignes[e.i].max, Math.floor((t - e.chrono) / tempoMs(e) + 0.001))))
+export const lancerGuide = (e: EnCours, t: number): EnCours => ({ ...e, chrono: t + PREPARATION })
+
 export function seriefinie(e: EnCours, faites: SeanceFaite[], t: number): EnCours {
   const l = e.lignes[e.i]
-  const nombre = l.unite === 's' && e.chrono !== null ? Math.max(1, Math.round((t - e.chrono) / 1000)) : e.nombre
+  const nombre = e.chrono === null || l.unite === 'm' ? e.nombre
+    : l.unite === 's' ? Math.max(1, Math.round((t - e.chrono) / 1000))
+    : automatique(e) ? Math.max(1, repetitions(e, t)) : e.nombre
   const x = maj(e, e.i, { faites: [...l.faites, { poids: e.poids, nombre, le: t }] })
   return versSuivant(x, faites, l.repos > 0 ? 'repos' : 'serie', t, l.repos)
 }
@@ -115,10 +145,14 @@ export function seriefinie(e: EnCours, faites: SeanceFaite[], t: number): EnCour
 export function reposFini(e: EnCours, t: number): EnCours {
   if (e.phase !== 'repos') return e
   // pour un exercice en secondes, les bips de fin de repos servent de départ
-  const chrono = e.lignes[e.i].unite === 's' ? Math.max(e.finRepos, t - 1000) : null
+  let chrono = e.lignes[e.i].unite === 's' ? Math.max(e.finRepos, t - 1000) : null
+  // guidé : la série part avec le dernier bip ; si l'app dormait à ce moment, on laisse le temps de se placer
+  if (automatique(e)) chrono = t - e.finRepos < 1500 ? e.finRepos : t + PREPARATION
   return { ...e, phase: 'serie', chrono, finRepos: 0 }
 }
-export const passerRepos = (e: EnCours): EnCours => (e.phase === 'repos' ? { ...e, phase: 'serie', chrono: null, finRepos: 0 } : e)
+/** En mode Guidé, on garde de quoi se mettre en place. */
+export const passerRepos = (e: EnCours, t: number): EnCours =>
+  e.phase !== 'repos' ? e : automatique(e) ? { ...e, finRepos: Math.min(e.finRepos, t + MISE_EN_PLACE) } : { ...e, phase: 'serie', chrono: null, finRepos: 0 }
 export const changerRepos = (e: EnCours, s: number, t: number): EnCours => (e.phase === 'repos' ? { ...e, finRepos: Math.max(t, e.finRepos + s * 1000) } : e)
 export const lancerChrono = (e: EnCours, t: number): EnCours => ({ ...e, chrono: t + MISE_EN_PLACE })
 
@@ -160,6 +194,13 @@ export function remplacer(e: EnCours, l: Ligne, x: Exercice, faites: SeanceFaite
 }
 
 export const mettreEnPause = (e: EnCours, t: number): EnCours => (e.pause ? e : { ...e, pause: t })
+/** Série guidée interrompue (appel, autre app) : on s'arrête, et elle recommencera avec la préparation. */
+export const interrompre = (e: EnCours, t: number): EnCours => ({ ...e, pause: t, chrono: null })
+/** Le poids de la prochaine série. S'il manquait sur la série qu'on vient de faire, il s'y note aussi. */
+export function poidsSuivant(e: EnCours, poids: number | null): EnCours {
+  const d = derniereNotee(e)
+  return d && d.i === e.i && d.serie.poids === null ? { ...corriger(e, { poids }), poids } : { ...e, poids }
+}
 export function reprendre(e: EnCours, t: number): EnCours {
   if (!e.pause) return e
   const d = t - e.pause

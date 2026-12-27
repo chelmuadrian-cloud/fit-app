@@ -49,6 +49,7 @@ export const EXERCICES: Exercice[] = [
   ex('squat', 'Squat à la barre', 'genoux', ['cuisses', 'fessiers'], ['abdos'], [['barre']], 'Descends les hanches entre les talons, dos gainé. Pousse le sol pour remonter.', { avance: true }),
   ex('presse', 'Presse à cuisses', 'genoux', ['cuisses', 'fessiers'], ['ischios'], null, 'Garde le bas du dos plaqué. Ne verrouille pas les genoux.'),
   ex('goblet', 'Goblet squat', 'genoux', ['cuisses', 'fessiers'], ['abdos'], [['halteres'], ['kettlebell']], 'Garde le poids contre la poitrine et les coudes à l’intérieur des genoux.'),
+  ex('squat-halteres', 'Squat haltères', 'genoux', ['cuisses', 'fessiers'], ['ischios'], [['halteres']], 'Bras tendus le long du corps, dos droit, talons au sol.'),
   ex('squat-corps', 'Squat au poids du corps', 'genoux', ['cuisses', 'fessiers'], ['abdos'], CORPS, 'Tends les bras devant toi pour l’équilibre. Talons au sol.', { secours: true }),
   ex('fentes', 'Fentes avec poids', 'fente', ['cuisses', 'fessiers'], ['ischios'], [['halteres'], ['kettlebell']], 'Fais un grand pas, puis descends droit. Le genou arrière frôle le sol.'),
   ex('montees-banc', 'Montées sur banc', 'fente', ['cuisses', 'fessiers'], ['mollets'], [['banc']], 'Monte avec la jambe posée sur le banc, sans élan de l’autre.'),

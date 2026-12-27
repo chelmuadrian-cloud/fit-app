@@ -7,6 +7,7 @@ import { commencer, prochaine } from './donnees/seance'
 import { installee, Installer } from './ecrans/Installer'
 import { Moi } from './ecrans/Moi'
 import { Programme } from './ecrans/Programme'
+import { Progres } from './ecrans/Progres'
 import { complete, Question } from './ecrans/Questions'
 import { ChoixMode, FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { useHorsLigne } from './hors-ligne/enregistrer'
@@ -24,7 +25,7 @@ const TRAITS: Record<Ecran, string> = {
 export function App() {
   const [lieu, setLieu] = useState(() => lireAdresse(location.hash))
   const [d, setD] = useState<Donnees | undefined>(undefined)
-  const [annulable, setAnnulable] = useState<{ texte: string; avant: Prog } | null>(null)
+  const [annulable, setAnnulable] = useState<{ texte: string; refaire: Ecriture } | null>(null)
   const [probleme, setProbleme] = useState('')
   const brouillon = useRef<Brouillon>({})
   const { pret, nouvelle } = useHorsLigne()
@@ -65,7 +66,7 @@ export function App() {
   if (!d) return null
   const profil = d.profil
   const changerProgramme = (programme: Prog, texte?: string) => {
-    setAnnulable(texte && d.programme ? { texte, avant: d.programme } : null)
+    setAnnulable(texte && d.programme ? { texte, refaire: { programme: d.programme } } : null)
     enregistrer({ programme }).catch(() => {})
   }
 
@@ -139,18 +140,14 @@ export function App() {
           <Programme d={d} page={('page' in lieu && lieu.page) || []} changer={changerProgramme} changerPerso={(perso) => enregistrer({ perso })} depart={depart} demarrer={demarrer} mode={mode} />
         )}
         {ecran === 'progres' && (
-          <Bientot titre="Progrès">
-            {d.historique.length === 0
-              ? 'Tes charges, tes répétitions et tes records apparaîtront ici après ta première séance.'
-              : `${d.historique.length} séance${d.historique.length > 1 ? 's' : ''} enregistrée${d.historique.length > 1 ? 's' : ''}. L’historique et les graphiques arrivent dans une prochaine version.`}
-          </Bientot>
+          <Progres d={d} page={('page' in lieu && lieu.page) || []} ecrire={(x, a) => { setAnnulable(a ?? null); enregistrer(x).catch(() => {}) }} />
         )}
         {ecran === 'moi' && <Moi d={d} pret={pret} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} />}
       </main>
       {annulable && (
         <div className="annuler" role="status">
           <span>{annulable.texte}</span>
-          <button onClick={() => { enregistrer({ programme: annulable.avant }).catch(() => {}); setAnnulable(null) }}>Annuler</button>
+          <button onClick={() => { enregistrer(annulable.refaire).catch(() => {}); setAnnulable(null) }}>Annuler</button>
         </div>
       )}
       <nav aria-label="Menu">
@@ -201,14 +198,5 @@ function Salle({ profil, depart }: { profil: Profil | null; depart: ReactNode })
         {!profil && <a className="principal" href="#/questions/1">Commencer</a>}
       </div>
     </>
-  )
-}
-
-function Bientot({ titre, children }: { titre: string; children: ReactNode }) {
-  return (
-    <div className="contenu">
-      <h1>{titre}</h1>
-      <p className="intro">{children}</p>
-    </div>
   )
 }

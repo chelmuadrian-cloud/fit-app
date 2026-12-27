@@ -172,6 +172,28 @@ input::placeholder { color: var(--doux); }
 @media (max-height: 640px) { .geant { font-size: 72px; } .repos h1 { position: absolute; opacity: 0; pointer-events: none; } .repos .geant { font-size: 72px; } .milieu h1 { font-size: 26px; } .seance { gap: 10px; } .invite { min-height: 56px; } .apres { display: none; } }
 @media (max-width: 350px) { .seance .outils button { font-size: 15px; } .invite { font-size: 18px; padding: 8px; } }
 
+/* progrès */
+.avance.large { height: 14px; margin: 0; border-radius: 7px; background: var(--profond); }
+.avance.large i { border-radius: 7px; }
+.faites { gap: 0; padding-bottom: 6px; }
+.faites h2 { padding-bottom: 6px; }
+.faites > div { border-top: 1px solid #2f5675; }
+.ligne-serie { font: inherit; color: inherit; display: grid; grid-template-columns: 84px 1fr auto; align-items: center; width: 100%; min-height: 54px; padding: 6px 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.ligne-serie svg { width: 22px; height: 22px; fill: none; stroke: var(--doux); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.corriger { display: grid; gap: 12px; padding: 6px 0 16px; }
+.graphique { margin: 0; display: grid; gap: 6px; }
+.graphique figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.graphique figcaption b { font: 700 30px/1.1 var(--titre); }
+.graphique svg { width: 100%; height: auto; display: block; touch-action: pan-y; cursor: pointer; border-radius: 8px; }
+.graphique svg:focus:not(:focus-visible) { outline: none; }
+.graphique text { font: 500 14px 'DM Sans Variable', system-ui, sans-serif; fill: var(--doux); }
+.grille-fine { stroke: #2f5675; stroke-width: 1; }
+.repere { stroke: var(--doux); stroke-width: 1; stroke-dasharray: 3 4; }
+.courbe { fill: none; stroke: var(--turquoise); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.point { fill: var(--turquoise); stroke: var(--carte); stroke-width: 2; }
+dt small { display: block; font-size: 15px; }
+dd { text-align: right; }
+
 /* séance guidée */
 .guide { padding: 0; gap: 0; }
 .guide.prepare { background: var(--jaune); color: var(--profond); }

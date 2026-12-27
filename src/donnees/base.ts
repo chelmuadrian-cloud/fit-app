@@ -8,8 +8,8 @@ export const NOM_BASE = 'fit-app'
 /** Tout ce que l'app garde. Une valeur absente du téléphone vaut null ou une liste vide. */
 export type Donnees = { profil: Profil | null; programme: Programme | null; perso: Perso[]; encours: EnCours | null; historique: SeanceFaite[]; preferences: Preferences }
 export const VIDE: Donnees = { profil: null, programme: null, perso: [], encours: null, historique: [], preferences: PREFERENCES }
-/** Ce qu'on peut écrire. Les séances s'ajoutent ou se corrigent une par une : aucune écriture n'en efface. */
-export type Ecriture = Partial<Omit<Donnees, 'historique'>> & { seances?: SeanceFaite[] }
+/** Ce qu'on peut écrire. Les séances s'ajoutent ou se corrigent une par une ; seule une suppression demandée, avec « Annuler », en enlève. */
+export type Ecriture = Partial<Omit<Donnees, 'historique'>> & { seances?: SeanceFaite[]; supprimer?: string[] }
 
 /**
  * Une entrée par version de la base, dans l'ordre. On n'en modifie jamais une déjà publiée :
@@ -92,12 +92,13 @@ export async function charger(): Promise<Donnees> {
 let file: Promise<unknown> = Promise.resolve()
 
 /** Enregistre tout ou rien : si une partie échoue, le téléphone garde l'état précédent. */
-export function enregistrer({ seances, ...x }: Ecriture): Promise<void> {
+export function enregistrer({ seances, supprimer, ...x }: Ecriture): Promise<void> {
   const suite = file.then(() =>
     avec('readwrite', async (r, s) => {
       await Promise.all([
         ...Object.entries(x).map(([cle, valeur]) => attendre(r.put(valeur, cle))),
         ...(seances ?? []).map((f) => attendre(s.put(f))),
+        ...(supprimer ?? []).map((id) => attendre(s.delete(id))),
       ])
     }))
   file = suite.catch(() => {})
@@ -105,8 +106,8 @@ export function enregistrer({ seances, ...x }: Ecriture): Promise<void> {
 }
 
 /** L'état de l'app après une écriture. */
-export function appliquer(d: Donnees, { seances, ...x }: Ecriture): Donnees {
-  if (!seances) return { ...d, ...x }
-  const nouvelles = new Map(seances.map((f) => [f.id, f]))
-  return { ...d, ...x, historique: [...d.historique.filter((f) => !nouvelles.has(f.id)), ...seances] }
+export function appliquer(d: Donnees, { seances = [], supprimer = [], ...x }: Ecriture): Donnees {
+  if (!seances.length && !supprimer.length) return { ...d, ...x }
+  const partent = new Set([...seances.map((f) => f.id), ...supprimer])
+  return { ...d, ...x, historique: [...d.historique.filter((f) => !partent.has(f.id)), ...seances] }
 }

@@ -8,8 +8,10 @@ export type Etat3D = {
   t: number
   reste: number
   tempo: number
-}
-type Scene = { canvas: HTMLCanvasElement; textures: () => Promise<unknown>; montrer: (f: () => Etat3D) => void; arreter: () => void }
+} & Decor
+/** Les objets achetés et la couleur des habits. */
+type Decor = { objets: string[]; haut: string; bas: string }
+type Scene = { canvas: HTMLCanvasElement; textures: () => Promise<unknown>; montrer: (f: () => Etat3D) => void; arreter: () => void; photo: (e: { perso: 'f' | 'h' } & Decor, largeur: number, hauteur: number) => Promise<string> }
 type Fenetre = { Scene3D?: { ouvrir: () => Promise<Scene> }; FIT3D_BASE?: string }
 
 /** Les exercices animés, et le nom de leur mouvement. */

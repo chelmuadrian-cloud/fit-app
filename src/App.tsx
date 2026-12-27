@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { appliquer, charger, enregistrer as garder, type Donnees, type Ecriture } from './donnees/base'
 import { bilanDu, conseiller } from './donnees/coach'
 import { catalogue } from './donnees/exercices'
-import { lireProfil, type Brouillon, type Profil } from './donnees/profil'
+import { lireProfil, type Brouillon } from './donnees/profil'
 import { creerProgramme, minutes, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
 import { commencer, prochaine } from './donnees/seance'
+import { Bourse, Boutique, VueSalle } from './ecrans/Boutique'
 import { installee, Installer } from './ecrans/Installer'
 import { Moi } from './ecrans/Moi'
 import { Programme } from './ecrans/Programme'
@@ -15,7 +16,6 @@ import { useHorsLigne } from './hors-ligne/enregistrer'
 import { reveillerSon } from './sons'
 import { aller, ECRANS, lireAdresse, NOMBRE_QUESTIONS, type Ecran } from './navigation'
 
-const BASE = import.meta.env.BASE_URL
 const TRAITS: Record<Ecran, string> = {
   salle: 'M2 12h2M20 12h2M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10',
   programme: 'M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01',
@@ -59,7 +59,8 @@ export function App() {
   }, [])
   useEffect(() => {
     if (!annulable) return
-    const t = setTimeout(() => setAnnulable(null), 8000)
+    // un achat laisse plus de temps : l'image de la salle se refait en même temps
+    const t = setTimeout(() => setAnnulable(null), annulable.refaire.boutique ? 15_000 : 8000)
     return () => clearTimeout(t)
   }, [annulable])
 
@@ -84,7 +85,7 @@ export function App() {
   if ('seance' in lieu && d.encours && profil) return <SeanceEnCours e={d.encours} d={d} enregistrer={enregistrer} probleme={probleme} />
   if ('fin' in lieu) {
     const f = d.historique.find((x) => x.id === lieu.fin)
-    if (f) return <FinSeance f={f} enregistrer={enregistrer} />
+    if (f) return <FinSeance f={f} historique={d.historique} enregistrer={enregistrer} />
   }
   if ('questions' in lieu && !profil) {
     // après un rechargement, on reprend à la première question sans réponse
@@ -126,6 +127,11 @@ export function App() {
       </>
     )
   }
+  const ecrire = (x: Ecriture, a?: { texte: string; refaire: Ecriture }) => {
+    // l'image de la salle se garde toute seule : elle n'efface pas un « Annuler » en cours
+    if (!x.photo) setAnnulable(a ?? null)
+    enregistrer(x).catch(() => {})
+  }
   const ecran: Ecran = 'ecran' in lieu ? lieu.ecran : 'modifier' in lieu || 'questions' in lieu ? 'moi' : 'programme'
   const mode = <ChoixMode p={d.preferences} changer={(preferences) => { enregistrer({ preferences }).catch(() => {}) }} />
   const depart = <Depart d={d} demarrer={demarrer} mode={mode} />
@@ -140,12 +146,12 @@ export function App() {
       )}
       <main ref={page}>
         {probleme && <p role="alert" className="erreur bandeau">{probleme}</p>}
-        {ecran === 'salle' && <Salle profil={profil} depart={depart} />}
+        {ecran === 'salle' && ('page' in lieu && lieu.page && profil ? <Boutique d={d} ecrire={ecrire} /> : <Salle d={d} depart={depart} ecrire={ecrire} />)}
         {ecran === 'programme' && (
           <Programme d={d} page={('page' in lieu && lieu.page) || []} changer={changerProgramme} changerPerso={(perso) => enregistrer({ perso })} depart={depart} demarrer={demarrer} mode={mode} />
         )}
         {ecran === 'progres' && (
-          <Progres d={d} page={('page' in lieu && lieu.page) || []} ecrire={(x, a) => { setAnnulable(a ?? null); enregistrer(x).catch(() => {}) }} />
+          <Progres d={d} page={('page' in lieu && lieu.page) || []} ecrire={ecrire} />
         )}
         {ecran === 'moi' && <Moi d={d} pret={pret} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} />}
       </main>
@@ -191,17 +197,16 @@ function Depart({ d, demarrer, mode }: { d: Donnees; demarrer: (s: Seance) => vo
   )
 }
 
-function Salle({ profil, depart }: { profil: Profil | null; depart: ReactNode }) {
+function Salle({ d, depart, ecrire }: { d: Donnees; depart: ReactNode; ecrire: (x: Ecriture) => void }) {
   return (
     <>
-      <div className="salle" style={{ backgroundImage: `url(${BASE}salle-vide.webp)` }}>
-        <h1>Ma salle</h1>
-      </div>
+      <VueSalle d={d} ecrire={ecrire} titre="Ma salle" />
       <div className="contenu">
-        <p className="intro">Ta salle est vide. Elle se remplira avec tes séances.</p>
-        {profil && depart}
+        {!d.profil && <p className="intro">Ta salle est vide. Elle se remplira avec tes séances.</p>}
+        {d.profil && depart}
+        {d.profil && <><Bourse d={d} /><a className="secondaire" href="#/salle/boutique">Ouvrir la boutique</a></>}
         {!installee() && <Installer />}
-        {!profil && <a className="principal" href="#/questions/1">Commencer</a>}
+        {!d.profil && <a className="principal" href="#/questions/1">Commencer</a>}
       </div>
     </>
   )

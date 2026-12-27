@@ -1,0 +1,237 @@
+import type { Catalogue, Exercice } from './exercices'
+import type { Ligne, Programme, Seance } from './programme'
+
+/** poids en kg, null si l'exercice n'en a pas ou s'il n'est pas noté. nombre : répétitions, secondes ou mètres. */
+export type Serie = { poids: number | null; nombre: number; le: number }
+export type ExerciceFait = { exercice: string; nom: string; unite: Exercice['unite']; series: Serie[] }
+export type Ressenti = 'facile' | 'juste' | 'dur'
+export type SeanceFaite = { id: string; seance: string; nom: string; debut: number; fin: number; ressenti: Ressenti | null; exercices: ExerciceFait[] }
+
+type LigneEnCours = Ligne & { nom: string; unite: Exercice['unite']; charge: boolean; faites: Serie[]; passe: boolean }
+/**
+ * La séance ouverte. Elle est enregistrée à chaque geste. Tous les temps sont des dates, pas des compteurs :
+ * si l'app se ferme, on retrouve le bon repos en la rouvrant.
+ */
+export type EnCours = {
+  id: string
+  seance: string
+  nom: string
+  debut: number
+  lignes: LigneEnCours[]
+  i: number
+  /** bilan : toutes les séries prévues sont faites. */
+  phase: 'serie' | 'repos' | 'bilan'
+  finRepos: number
+  /** Départ du chronomètre pour un exercice en secondes ; peut être dans le futur (mise en place). */
+  chrono: number | null
+  pause: number | null
+  /** Valeurs affichées pour la série à faire. */
+  poids: number | null
+  nombre: number
+}
+
+export const MISE_EN_PLACE = 5000
+/** Au-delà, on considère que la personne était partie : le trou ne compte pas entièrement dans la durée. */
+const TROU_MAX = 15 * 60_000
+
+/* ---- Choix de la séance et valeurs de départ ---- */
+/** La séance qui suit la dernière faite, dans l'ordre du programme. */
+export function prochaine(p: Programme, faites: SeanceFaite[]): Seance | null {
+  const n = p.seances.length
+  const derniere = [...faites].sort((a, b) => b.debut - a.debut).find((f) => p.seances.some((s) => s.id === f.seance))
+  const depart = derniere ? p.seances.findIndex((s) => s.id === derniere.seance) + 1 : 0
+  for (let k = 0; k < n; k++) {
+    const s = p.seances[(depart + k) % n]
+    if (s.exercices.length) return s
+  }
+  return null
+}
+
+export function derniereFois(exercice: string, faites: SeanceFaite[]): { le: number; series: Serie[] } | null {
+  let r: { le: number; series: Serie[] } | null = null
+  for (const f of faites) {
+    if (r && f.debut <= r.le) continue
+    const series = f.exercices.filter((e) => e.exercice === exercice).flatMap((e) => e.series)
+    if (series.length) r = { le: f.debut, series }
+  }
+  return r
+}
+
+function preremplir(e: EnCours, faites: SeanceFaite[]): EnCours {
+  const l = e.lignes[e.i]
+  const avant = derniereFois(l.exercice, faites)?.series
+  const k = l.faites.length
+  const memeSerie = avant?.[Math.min(k, avant.length - 1)]
+  const juste = l.faites[k - 1]
+  return {
+    ...e,
+    // le poids de la série d'avant l'emporte : c'est celui qui est sur la barre
+    poids: l.charge ? (juste ? juste.poids : memeSerie?.poids ?? null) : null,
+    nombre: memeSerie?.nombre ?? juste?.nombre ?? l.min,
+  }
+}
+
+export function commencer(s: Seance, cat: Catalogue, faites: SeanceFaite[], id: string, t: number): EnCours {
+  const lignes = s.exercices.map((l): LigneEnCours => {
+    const e = cat.get(l.exercice)!
+    return { ...l, nom: e.nom, unite: e.unite, charge: e.charge, faites: [], passe: false }
+  })
+  return preremplir({ id, seance: s.id, nom: s.nom, debut: t, lignes, i: 0, phase: 'serie', finRepos: 0, chrono: null, pause: null, poids: null, nombre: 1 }, faites)
+}
+
+/* ---- Déroulement ---- */
+const restantes = (l: LigneEnCours) => !l.passe && l.faites.length < l.series
+/** Prochain exercice à faire : l'actuel, puis les suivants, puis ceux d'avant. */
+function suivant(e: EnCours): number {
+  const n = e.lignes.length
+  for (let k = 0; k < n; k++) if (restantes(e.lignes[(e.i + k) % n])) return (e.i + k) % n
+  return -1
+}
+const maj = (e: EnCours, i: number, x: Partial<LigneEnCours>): EnCours => ({ ...e, lignes: e.lignes.map((l, k) => (k === i ? { ...l, ...x } : l)) })
+
+/** La dernière série notée, celle qu'on peut corriger. */
+export function derniereNotee(e: EnCours): { i: number; k: number; serie: Serie } | null {
+  let r: { i: number; k: number; serie: Serie } | null = null
+  e.lignes.forEach((l, i) => l.faites.forEach((serie, k) => {
+    if (!r || serie.le >= r.serie.le) r = { i, k, serie }
+  }))
+  return r
+}
+
+function versSuivant(e: EnCours, faites: SeanceFaite[], phase: 'serie' | 'repos', t: number, repos = 0): EnCours {
+  const i = suivant(e)
+  if (i < 0) return { ...e, phase: 'bilan', chrono: null }
+  const r = preremplir({ ...e, i, phase, chrono: null, finRepos: phase === 'repos' ? t + repos * 1000 : 0 }, faites)
+  return r
+}
+
+export function seriefinie(e: EnCours, faites: SeanceFaite[], t: number): EnCours {
+  const l = e.lignes[e.i]
+  const nombre = l.unite === 's' && e.chrono !== null ? Math.max(1, Math.round((t - e.chrono) / 1000)) : e.nombre
+  const x = maj(e, e.i, { faites: [...l.faites, { poids: e.poids, nombre, le: t }] })
+  return versSuivant(x, faites, l.repos > 0 ? 'repos' : 'serie', t, l.repos)
+}
+
+export function reposFini(e: EnCours, t: number): EnCours {
+  if (e.phase !== 'repos') return e
+  // pour un exercice en secondes, les bips de fin de repos servent de départ
+  const chrono = e.lignes[e.i].unite === 's' ? Math.max(e.finRepos, t - 1000) : null
+  return { ...e, phase: 'serie', chrono, finRepos: 0 }
+}
+export const passerRepos = (e: EnCours): EnCours => (e.phase === 'repos' ? { ...e, phase: 'serie', chrono: null, finRepos: 0 } : e)
+export const changerRepos = (e: EnCours, s: number, t: number): EnCours => (e.phase === 'repos' ? { ...e, finRepos: Math.max(t, e.finRepos + s * 1000) } : e)
+export const lancerChrono = (e: EnCours, t: number): EnCours => ({ ...e, chrono: t + MISE_EN_PLACE })
+
+export const corriger = (e: EnCours, x: Partial<Pick<Serie, 'poids' | 'nombre'>>): EnCours => {
+  const d = derniereNotee(e)
+  if (!d) return e
+  const r = maj(e, d.i, { faites: e.lignes[d.i].faites.map((s, k) => (k === d.k ? { ...s, ...x } : s)) })
+  // la série suivante du même exercice reprend le poids corrigé
+  return x.poids !== undefined && r.phase !== 'bilan' && r.i === d.i ? { ...r, poids: x.poids } : r
+}
+
+/** Écran touché trop tôt : la dernière série redevient à faire. */
+export function pasFinie(e: EnCours): EnCours {
+  const d = derniereNotee(e)
+  if (!d) return e
+  return {
+    ...maj(e, d.i, { faites: e.lignes[d.i].faites.filter((_, k) => k !== d.k) }),
+    i: d.i, phase: 'serie', finRepos: 0, chrono: null, poids: d.serie.poids, nombre: d.serie.nombre,
+  }
+}
+
+export const passerExercice = (e: EnCours, faites: SeanceFaite[], t: number): EnCours => versSuivant(maj(e, e.i, { passe: true }), faites, 'serie', t)
+export const faireQuandMeme = (e: EnCours, i: number, faites: SeanceFaite[]): EnCours =>
+  preremplir({ ...maj(e, i, { passe: false }), i, phase: 'serie', chrono: null, finRepos: 0 }, faites)
+
+export function ajouterSerie(e: EnCours, faites: SeanceFaite[]): EnCours {
+  if (e.phase !== 'bilan') return maj(e, e.i, { series: e.lignes[e.i].series + 1 })
+  const d = derniereNotee(e)
+  if (!d) return e
+  return faireQuandMeme(maj(e, d.i, { series: e.lignes[d.i].faites.length + 1 }), d.i, faites)
+}
+
+/** Remplace l'exercice pour aujourd'hui. Les séries déjà faites restent notées sous l'ancien. */
+export function remplacer(e: EnCours, l: Ligne, x: Exercice, faites: SeanceFaite[]): EnCours {
+  const a = e.lignes[e.i]
+  const nouvelle: LigneEnCours = { ...l, series: Math.max(1, a.series - a.faites.length), nom: x.nom, unite: x.unite, charge: x.charge, faites: [], passe: false }
+  const garde = a.faites.length ? [{ ...a, series: a.faites.length }] : []
+  return preremplir({ ...e, lignes: [...e.lignes.slice(0, e.i), ...garde, nouvelle, ...e.lignes.slice(e.i + 1)], i: e.i + garde.length, chrono: null }, faites)
+}
+
+export const mettreEnPause = (e: EnCours, t: number): EnCours => (e.pause ? e : { ...e, pause: t })
+export function reprendre(e: EnCours, t: number): EnCours {
+  if (!e.pause) return e
+  const d = t - e.pause
+  return { ...e, pause: null, finRepos: e.finRepos && e.finRepos + d, chrono: e.chrono === null ? null : e.chrono + d }
+}
+
+/* ---- Fin et résumé ---- */
+export const nombreSeries = (x: { exercices: ExerciceFait[] }) => x.exercices.reduce((n, e) => n + e.series.length, 0)
+export const faitesEnCours = (e: EnCours) => e.lignes.reduce((n, l) => n + l.faites.length, 0)
+
+/** null si aucune série n'est notée : il n'y a rien à garder. */
+export function terminer(e: EnCours, t: number): SeanceFaite | null {
+  const exercices = e.lignes.filter((l) => l.faites.length).map((l) => ({ exercice: l.exercice, nom: l.nom, unite: l.unite, series: l.faites }))
+  if (!exercices.length) return null
+  const derniere = derniereNotee(e)!.serie.le
+  // séance laissée ouverte : la fin est celle de la dernière série
+  return { id: e.id, seance: e.seance, nom: e.nom, debut: e.debut, fin: t - derniere > TROU_MAX ? derniere : t, ressenti: null, exercices }
+}
+
+export function dureeSeance(f: SeanceFaite): number {
+  const t = [f.debut, ...f.exercices.flatMap((e) => e.series.map((s) => s.le)).sort((a, b) => a - b), f.fin]
+  return t.slice(1).reduce((d, x, i) => d + Math.min(TROU_MAX, Math.max(0, x - t[i])), 0)
+}
+
+/** Volume = somme de (poids noté × répétitions). */
+export const volume = (f: { exercices: ExerciceFait[] }): number =>
+  f.exercices.reduce((v, e) => v + (e.unite === 'rep' ? e.series.reduce((x, s) => x + (s.poids ?? 0) * s.nombre, 0) : 0), 0)
+
+/* ---- Relecture ---- */
+const nombre = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max
+const texte = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length < 200
+const POIDS_MAX = 1000
+
+function lireSeries(x: unknown): Serie[] | null {
+  if (!Array.isArray(x)) return null
+  const r: Serie[] = []
+  for (const s of x) {
+    if (!s || !(s.poids === null || nombre(s.poids, 0, POIDS_MAX)) || !nombre(s.nombre, 0, 100_000) || !nombre(s.le, 1, 1e14)) return null
+    r.push({ poids: s.poids, nombre: s.nombre, le: s.le })
+  }
+  return r
+}
+const unite = (x: unknown): x is Exercice['unite'] => x === 'rep' || x === 's' || x === 'm'
+
+export function lireSeanceFaite(x: unknown): SeanceFaite | null {
+  const f = x as SeanceFaite | null
+  if (!f || typeof f !== 'object' || !texte(f.id) || !texte(f.seance) || !texte(f.nom) || !nombre(f.debut, 1, 1e14) || !nombre(f.fin, f.debut, 1e14)) return null
+  if (!(f.ressenti === null || f.ressenti === 'facile' || f.ressenti === 'juste' || f.ressenti === 'dur') || !Array.isArray(f.exercices)) return null
+  const exercices: ExerciceFait[] = []
+  for (const e of f.exercices) {
+    const series = e && lireSeries(e.series)
+    if (!series || !texte(e.exercice) || !texte(e.nom) || !unite(e.unite)) return null
+    exercices.push({ exercice: e.exercice, nom: e.nom, unite: e.unite, series })
+  }
+  return { id: f.id, seance: f.seance, nom: f.nom, debut: f.debut, fin: f.fin, ressenti: f.ressenti, exercices }
+}
+
+/* ---- Textes ---- */
+export const texteNombre = (x: number) => String(Math.round(x * 100) / 100).replace('.', ',')
+const U = { rep: '', s: '\u00a0s', m: '\u00a0m' }
+/** 60 kg × 10, 10, 8 — ou une entrée par poids s'il a changé. */
+export function texteSeries(series: Serie[], u: Exercice['unite']): string {
+  const g: { poids: number | null; n: number[] }[] = []
+  for (const s of series) {
+    const d = g[g.length - 1]
+    if (d && d.poids === s.poids) d.n.push(s.nombre)
+    else g.push({ poids: s.poids, n: [s.nombre] })
+  }
+  return g.map((x) => `${x.poids !== null ? `${texteNombre(x.poids)}\u00a0kg\u00a0×\u00a0` : ''}${x.n.map(texteNombre).join(', ')}${U[u]}`).join(' puis ')
+}
+export function texteDuree(ms: number): string {
+  const m = Math.max(1, Math.round(ms / 60_000))
+  return m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h\u00a0${String(m % 60).padStart(2, '0')}`
+}
+export const horloge = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`

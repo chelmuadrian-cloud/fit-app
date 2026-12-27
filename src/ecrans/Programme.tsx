@@ -14,6 +14,8 @@ type Props = {
   /** annulable : le message affiché avec le bouton « Annuler ». */
   changer: (p: Prog, annulable?: string) => void
   changerPerso: (l: Perso[]) => Promise<void>
+  depart: ReactNode
+  demarrer: (s: Seance) => void
 }
 type Contexte = Props & { profil: Profil; prog: Prog; cat: Catalogue }
 
@@ -78,7 +80,7 @@ function Deplacer({ i, n, nom, bouger }: { i: number; n: number; nom: string; bo
   )
 }
 
-function Accueil({ prog, cat, profil, changer }: Contexte) {
+function Accueil({ prog, cat, profil, changer, depart }: Contexte) {
   const [range, setRange] = useState(false)
   const oublies = musclesOublies(prog, cat, profil)
   const n = prog.seances.length
@@ -97,6 +99,7 @@ function Accueil({ prog, cat, profil, changer }: Contexte) {
           </div>
         </section>
       )}
+      {depart}
       {n === 0 && <p className="intro">Aucune séance pour l’instant.</p>}
       <ul className="seances">
         {prog.seances.map((s, i) => (
@@ -127,7 +130,7 @@ function Accueil({ prog, cat, profil, changer }: Contexte) {
   )
 }
 
-function UneSeance({ prog, cat, seance: s, changer }: Contexte & { seance: Seance }) {
+function UneSeance({ prog, cat, seance: s, changer, d, demarrer }: Contexte & { seance: Seance }) {
   const [nom, setNom] = useState(s.nom)
   const [range, setRange] = useState(false)
   const n = s.exercices.length
@@ -160,7 +163,8 @@ function UneSeance({ prog, cat, seance: s, changer }: Contexte & { seance: Seanc
           )
         })}
       </ul>
-      {n < LIMITES.exercices && <button className="principal" onClick={() => aller(`programme/ajouter/${s.id}`)}>Ajouter un exercice</button>}
+      {n > 0 && !d.encours && <button className="principal" onClick={() => demarrer(s)}>Commencer cette séance</button>}
+      {n < LIMITES.exercices && <button className={n > 0 ? 'secondaire' : 'principal'} onClick={() => aller(`programme/ajouter/${s.id}`)}>Ajouter un exercice</button>}
       <button className="secondaire" onClick={() => {
         changer({ ...prog, seances: prog.seances.filter((x) => x.id !== s.id) }, `« ${s.nom} » supprimée.`)
         aller('programme')

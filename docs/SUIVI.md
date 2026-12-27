@@ -1,7 +1,7 @@
 # Suivi de fit-app
 
 ## Où on en est
-Étapes 1 à 3 en ligne (27 décembre 2026). L’étape 3 est à essayer.
+Étapes 1 à 3 en ligne. Étape 4 prête à essayer (27 décembre 2026) : la séance en mode Libre.
 
 ## Étapes
 | N° | Contenu | État |
@@ -9,7 +9,7 @@
 | 1 | Socle : 4 écrans, installation, hors ligne, publication | en ligne |
 | 2 | Les 5 questions (objectif, niveau, lieu et matériel, jours, durée) et la sauvegarde JSON | en ligne |
 | 3 | Exercices et programme : proposition prête, puis tout est modifiable | en ligne |
-| 4 | Séance en mode Libre : poids, répétitions, repos, bips | à faire |
+| 4 | Séance en mode Libre : poids, répétitions, repos, bips | à tester |
 | 5 | Séance en mode Guidé avec le personnage 3D | à faire |
 | 6 | Historique modifiable et progrès (charge, volume, records) | à faire |
 | 7 | Progression : charge proposée, reprise après une absence, bilan de la semaine 8 | à faire |
@@ -23,7 +23,7 @@ En parallèle : les exercices 3D, un par un, au niveau de l'essai du squat (pomp
 - Le programme se crée en 5 questions, puis tout est réglable (jours, exercices, séries, repos, bips).
 - Questions : une par écran, retour possible, tout se modifie dans Moi. Le prénom n'est pas demandé. Le personnage (femme ou homme) se choisit à la fin.
 - But précis facultatif, dans Moi : un exercice et un nombre.
-- Sauvegarde : un fichier JSON (format 2 depuis l'étape 3, le format 1 se relit). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
+- Sauvegarde : un fichier JSON (format 3 depuis l'étape 4, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
 - iPhone : l'app installée n'a pas les mêmes données que Safari. L'app conseille donc de l'installer avant de répondre.
 - Repos par défaut, gros / petits exercices : force 3 min / 2 min, muscle 2 min / 1 min 15, forme 1 min 15 / 45 s, Hyrox selon l'épreuve / 45 s. Réglable pour le programme, pour un exercice, et pendant la séance (−15 s / +15 s).
 - Séances proposées : 2 jours, corps entier A et B ; 3 jours, corps entier A, B, C pour un débutant, sinon Pousser, Tirer, Jambes ; 4 jours, Haut et Bas deux fois ; 5 jours, Pousser, Tirer, Jambes, Haut, Bas ; 6 jours, Pousser, Tirer, Jambes deux fois. Hyrox : une partie des séances devient « Course et ateliers ».
@@ -33,6 +33,15 @@ En parallèle : les exercices 3D, un par un, au niveau de l'essai du squat (pomp
 - Une suppression ou un remplacement s'annule pendant 8 secondes, sans demande de confirmation.
 - Un profil modifié ne change jamais le programme : l'app propose d'en créer un nouveau ou de garder l'actuel.
 - Les identifiants des exercices (`src/donnees/exercices.ts`) ne changent jamais.
+- Séance : « Commencer » propose la séance qui suit la dernière faite, dans l'ordre du programme. Toucher l'écran termine la série et lance le repos.
+- Valeurs préremplies : le poids de la série précédente du jour, sinon celui de la dernière fois ; les répétitions de la même série la dernière fois.
+- Exercice en secondes : un toucher lance 5 s de mise en place, puis le chronomètre ; un autre l'arrête et note la durée.
+- Bips du repos : à 10 s de la fin, puis 3, 2, 1 et la fin. Ils laissent jouer la musique ; sur iPhone, le mode silencieux les coupe.
+- La séance ouverte est enregistrée à chaque geste, avec des dates : le repos continue même si l'app se ferme.
+- Remplacer pendant la séance ne vaut que pour ce jour-là. « Refaire la dernière série » corrige un toucher trop tôt.
+- Volume = poids noté × répétitions. Durée : une absence de plus de 15 minutes ne compte que 15 minutes.
+- Restaurer une sauvegarde remplace le profil et le programme, mais ajoute les séances sans en effacer.
+- Base de données version 2 : fiches « seances ». Sauvegarde format 3.
 - Progression : fourchette de répétitions (par exemple 8 à 12). Haut de la fourchette atteint partout : +2,5 kg proposés. Deux échecs de suite : allègement proposé. Sans matériel : plus de répétitions, puis une variante plus dure.
 - Fin de séance : une question, « facile, juste ou dur ? ».
 - Bips : validés le 27 décembre 2026. Mode Libre par défaut, mode Guidé au choix, voix en option.
@@ -43,8 +52,9 @@ En parallèle : les exercices 3D, un par un, au niveau de l'essai du squat (pomp
 ## Journal
 - 27 décembre 2026 : parcours utilisateur et rendu 3D validés, lancement du développement, étape 1.
 
-- 27 décembre 2026 : étapes 1 à 3 en ligne.
+- 27 décembre 2026 : étapes 1 à 3 en ligne, étape 4 construite.
 
 ## Idées
 - Image de sa salle à partager avec ses amis.
 - Expression du visage pendant l'effort.
+- Réglage « forcer les bips » en mode silencieux (coupe la musique sur iPhone).

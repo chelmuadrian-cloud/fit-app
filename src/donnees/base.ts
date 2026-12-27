@@ -1,12 +1,15 @@
 import { catalogue, lirePerso, type Perso } from './exercices'
 import { lireProfil, type Profil } from './profil'
 import { lireProgramme, type Programme } from './programme'
+import { lireSeanceFaite, type EnCours, type SeanceFaite } from './seance'
 
 export const NOM_BASE = 'fit-app'
 
 /** Tout ce que l'app garde. Une valeur absente du téléphone vaut null ou une liste vide. */
-export type Donnees = { profil: Profil | null; programme: Programme | null; perso: Perso[] }
-export const VIDE: Donnees = { profil: null, programme: null, perso: [] }
+export type Donnees = { profil: Profil | null; programme: Programme | null; perso: Perso[]; encours: EnCours | null; historique: SeanceFaite[] }
+export const VIDE: Donnees = { profil: null, programme: null, perso: [], encours: null, historique: [] }
+/** Ce qu'on peut écrire. Les séances s'ajoutent ou se corrigent une par une : aucune écriture n'en efface. */
+export type Ecriture = Partial<Omit<Donnees, 'historique'>> & { seances?: SeanceFaite[] }
 
 /**
  * Une entrée par version de la base, dans l'ordre. On n'en modifie jamais une déjà publiée :
@@ -15,6 +18,10 @@ export const VIDE: Donnees = { profil: null, programme: null, perso: [] }
 export const MIGRATIONS: ((base: IDBDatabase, t: IDBTransaction) => void)[] = [
   (base) => {
     base.createObjectStore('reglages')
+  },
+  // étape 4 : les séances faites, une fiche chacune
+  (base) => {
+    base.createObjectStore('seances', { keyPath: 'id' })
   },
 ]
 
@@ -36,15 +43,15 @@ export function ouvrir(migrations = MIGRATIONS): Promise<IDBDatabase> {
   })
 }
 
-async function avec<T>(mode: IDBTransactionMode, faire: (s: IDBObjectStore) => Promise<T>): Promise<T> {
+async function avec<T>(mode: IDBTransactionMode, faire: (reglages: IDBObjectStore, seances: IDBObjectStore) => Promise<T>): Promise<T> {
   const base = await ouvrir()
   try {
-    const t = base.transaction('reglages', mode)
+    const t = base.transaction(['reglages', 'seances'], mode)
     const fini = new Promise<void>((ok, non) => {
       t.oncomplete = () => ok()
       t.onabort = t.onerror = () => non(t.error)
     })
-    const [valeur] = await Promise.all([faire(t.objectStore('reglages')), fini])
+    const [valeur] = await Promise.all([faire(t.objectStore('reglages'), t.objectStore('seances')), fini])
     return valeur
   } finally {
     base.close()
@@ -52,7 +59,7 @@ async function avec<T>(mode: IDBTransactionMode, faire: (s: IDBObjectStore) => P
 }
 
 /** Vérifie un ensemble de données. Rend null si quelque chose est illisible : on ne jette jamais rien en silence. */
-export function lireDonnees(x: { profil?: unknown; programme?: unknown; perso?: unknown }): Donnees | null {
+export function lireDonnees(x: { profil?: unknown; programme?: unknown; perso?: unknown; historique?: unknown }): Omit<Donnees, 'encours'> | null {
   const profil = x.profil == null ? null : lireProfil(x.profil)
   if (x.profil != null && !profil) return null
   if (x.perso != null && !Array.isArray(x.perso)) return null
@@ -60,26 +67,46 @@ export function lireDonnees(x: { profil?: unknown; programme?: unknown; perso?: 
   if (perso.includes(null)) return null
   const programme = x.programme == null ? null : lireProgramme(x.programme, catalogue(perso as Perso[]))
   if (x.programme != null && !programme) return null
-  return { profil, programme, perso: perso as Perso[] }
+  if (x.historique != null && !Array.isArray(x.historique)) return null
+  const historique = ((x.historique ?? []) as unknown[]).map(lireSeanceFaite)
+  if (historique.includes(null)) return null
+  return { profil, programme, perso: perso as Perso[], historique: historique as SeanceFaite[] }
+}
+
+/** La séance ouverte est écrite par l'app elle-même : on vérifie seulement qu'elle est utilisable. */
+const lireEnCours = (x: unknown): EnCours | null => {
+  const e = x as EnCours | null | undefined
+  const ok = e && Array.isArray(e.lignes) && e.lignes[e.i] && ['serie', 'repos', 'bilan'].includes(e.phase) && e.lignes.every((l) => Array.isArray(l.faites))
+  return ok ? e : null
 }
 
 export async function charger(): Promise<Donnees> {
-  const [profil, programme, perso] = await avec('readonly', (s) =>
-    Promise.all([attendre(s.get('profil')), attendre(s.get('programme')), attendre(s.get('perso'))]))
-  const d = lireDonnees({ profil, programme, perso })
+  const [profil, programme, perso, encours, historique] = await avec('readonly', (r, s) =>
+    Promise.all([attendre(r.get('profil')), attendre(r.get('programme')), attendre(r.get('perso')), attendre(r.get('encours')), attendre(s.getAll())]))
+  const d = lireDonnees({ profil, programme, perso, historique })
   if (!d) throw new Error('Données enregistrées illisibles')
-  return d
+  return { ...d, encours: lireEnCours(encours) }
 }
 
 // les enregistrements se suivent dans l'ordre des gestes, même très rapides
 let file: Promise<unknown> = Promise.resolve()
 
 /** Enregistre tout ou rien : si une partie échoue, le téléphone garde l'état précédent. */
-export function enregistrer(x: Partial<Donnees>): Promise<void> {
+export function enregistrer({ seances, ...x }: Ecriture): Promise<void> {
   const suite = file.then(() =>
-    avec('readwrite', async (s) => {
-      await Promise.all(Object.entries(x).map(([cle, valeur]) => attendre(s.put(valeur, cle))))
+    avec('readwrite', async (r, s) => {
+      await Promise.all([
+        ...Object.entries(x).map(([cle, valeur]) => attendre(r.put(valeur, cle))),
+        ...(seances ?? []).map((f) => attendre(s.put(f))),
+      ])
     }))
   file = suite.catch(() => {})
   return suite
+}
+
+/** L'état de l'app après une écriture. */
+export function appliquer(d: Donnees, { seances, ...x }: Ecriture): Donnees {
+  if (!seances) return { ...d, ...x }
+  const nouvelles = new Map(seances.map((f) => [f.id, f]))
+  return { ...d, ...x, historique: [...d.historique.filter((f) => !nouvelles.has(f.id)), ...seances] }
 }

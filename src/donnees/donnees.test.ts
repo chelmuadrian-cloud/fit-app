@@ -1,10 +1,11 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { charger, enregistrer, MIGRATIONS, ouvrir, VIDE, type Donnees } from './base'
+import { appliquer, charger, enregistrer, MIGRATIONS, ouvrir, VIDE, type Donnees } from './base'
 import { catalogue, type Perso } from './exercices'
 import { lireBut, lireProfil, texteBut, type Profil } from './profil'
 import { creerProgramme } from './programme'
+import { commencer, seriefinie, terminer } from './seance'
 import { creerSauvegarde, lireSauvegarde, nomFichier } from './sauvegarde'
 
 const profil: Profil = {
@@ -14,7 +15,9 @@ const profil: Profil = {
 const perso: Perso[] = [{ id: 'perso-a1', nom: 'Mon exercice', muscle: 'dos', materiel: 'corps', unite: 'rep' }]
 const programme = creerProgramme(profil, catalogue(perso))
 programme.seances[0].exercices[0].exercice = 'perso-a1'
-const complet: Donnees = { profil, programme, perso }
+const ouverte = commencer(programme.seances[0], catalogue(perso), [], 'ouverte', 1000)
+const faite = (id: string, debut: number) => terminer(seriefinie(commencer(programme.seances[0], catalogue(perso), [], id, debut), [], debut + 1000), debut + 2000)!
+const complet: Donnees = { profil, programme, perso, encours: ouverte, historique: [faite('a', 1000)] }
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
 })
@@ -47,22 +50,41 @@ describe('profil', () => {
 describe('stockage', () => {
   it('garde tout et le retrouve', async () => {
     expect(await charger()).toEqual(VIDE)
-    await enregistrer(complet)
+    const { historique, ...reste } = complet
+    await enregistrer({ ...reste, seances: historique })
     await enregistrer({ profil: { ...profil, jours: 4 } })
     expect(await charger()).toEqual({ ...complet, profil: { ...profil, jours: 4 } })
   })
   it('retrouve le profil de la version 0.2, sans programme', async () => {
     await ecrireBrut('profil', profil)
-    expect(await charger()).toEqual({ profil, programme: null, perso: [] })
+    expect(await charger()).toEqual({ ...VIDE, profil })
+  })
+  it('passe de la version 0.3 à la 0.4 sans rien perdre', async () => {
+    const base = await ouvrir(MIGRATIONS.slice(0, 1))
+    await new Promise<void>((ok) => {
+      const t = base.transaction('reglages', 'readwrite')
+      for (const [k, v] of Object.entries({ profil, programme, perso })) t.objectStore('reglages').put(v, k)
+      t.oncomplete = () => ok()
+    })
+    base.close()
+    expect(await charger()).toEqual({ ...VIDE, profil, programme, perso })
+  })
+  it('ajoute et corrige les séances sans effacer les autres', async () => {
+    await enregistrer({ seances: [faite('a', 1000)] })
+    await enregistrer({ seances: [faite('b', 5000)], encours: null })
+    await enregistrer({ seances: [{ ...faite('a', 1000), ressenti: 'dur' }] })
+    const d = await charger()
+    expect(d.historique.map((f) => [f.id, f.ressenti])).toEqual([['a', 'dur'], ['b', null]])
+    expect(appliquer({ ...VIDE, historique: [faite('a', 1000)] }, { seances: [faite('b', 5000)] }).historique).toHaveLength(2)
   })
   it('garde le dernier de plusieurs changements très rapides', async () => {
     await Promise.all([2, 3, 4, 5, 6].map((j) => enregistrer({ profil: { ...profil, jours: j as Profil['jours'] } })))
     expect((await charger()).profil?.jours).toBe(6)
   })
   it('conserve les données quand une version suivante fait évoluer la base', async () => {
-    await enregistrer(complet)
+    await enregistrer({ programme, seances: complet.historique })
     const base = await ouvrir([...MIGRATIONS, (b) => void b.createObjectStore('essai')])
-    expect([...base.objectStoreNames].sort()).toEqual(['essai', 'reglages'])
+    expect([...base.objectStoreNames].sort()).toEqual(['essai', 'reglages', 'seances'])
     const lu = await new Promise((ok) => {
       const r = base.transaction('reglages').objectStore('reglages').get('programme')
       r.onsuccess = () => ok(r.result)
@@ -82,9 +104,11 @@ describe('sauvegarde', () => {
     expect(lireSauvegarde(JSON.stringify(s))).toEqual({ sauvegarde: s })
     expect(nomFichier(new Date(2026, 0, 5))).toBe('fit-app-sauvegarde-2026-01-05.json')
   })
-  it('relit une sauvegarde de la version 0.2 (format 1)', () => {
+  it('relit les sauvegardes des versions 0.2 et 0.3 (formats 1 et 2)', () => {
     const r = lireSauvegarde(JSON.stringify({ app: 'fit-app', format: 1, creeLe: '2026-12-27T18:00:00.000Z', profil }))
-    expect(r).toMatchObject({ sauvegarde: { profil, programme: null, perso: [] } })
+    expect(r).toMatchObject({ sauvegarde: { profil, programme: null, perso: [], historique: [] } })
+    const s2 = lireSauvegarde(JSON.stringify({ app: 'fit-app', format: 2, creeLe: '2026-12-27T18:00:00.000Z', profil, programme, perso }))
+    expect(s2).toMatchObject({ sauvegarde: { programme, historique: [] } })
   })
   it('refuse les autres fichiers avec un message clair', () => {
     const s = creerSauvegarde(complet)
@@ -94,6 +118,7 @@ describe('sauvegarde', () => {
     expect(erreur('null')).toMatch(/pas une sauvegarde/)
     expect(erreur({ ...s, format: 99 })).toMatch(/plus récente/)
     expect(erreur({ ...s, profil: { ...profil, niveau: 'x' } })).toMatch(/abîmée/)
+    expect(erreur({ ...s, historique: [{ ...s.historique[0], debut: 'hier' }] })).toMatch(/abîmée/)
     // un exercice à soi manque : le programme ne serait plus lisible
     expect(erreur({ ...s, perso: [] })).toMatch(/abîmée/)
   })

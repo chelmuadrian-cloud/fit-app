@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { charger, enregistrer as garder, type Donnees } from './donnees/base'
+import { appliquer, charger, enregistrer as garder, type Donnees, type Ecriture } from './donnees/base'
 import { catalogue } from './donnees/exercices'
 import { lireProfil, type Brouillon, type Profil } from './donnees/profil'
-import { creerProgramme, type Programme as Prog } from './donnees/programme'
+import { creerProgramme, minutes, nouvelId, type Programme as Prog, type Seance } from './donnees/programme'
+import { commencer, prochaine } from './donnees/seance'
 import { installee, Installer } from './ecrans/Installer'
 import { Moi } from './ecrans/Moi'
 import { Programme } from './ecrans/Programme'
 import { complete, Question } from './ecrans/Questions'
+import { FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { useHorsLigne } from './hors-ligne/enregistrer'
+import { reveillerSon } from './sons'
 import { aller, ECRANS, lireAdresse, NOMBRE_QUESTIONS, type Ecran } from './navigation'
 
 const BASE = import.meta.env.BASE_URL
@@ -38,9 +41,9 @@ export function App() {
     page.current?.scrollTo(0, 0)
   }, [lieu])
 
-  const enregistrer = useCallback(async (x: Partial<Donnees>) => {
+  const enregistrer = useCallback(async (x: Ecriture) => {
     // l'écran change tout de suite ; si l'écriture échoue, on le dit et on relit ce qui est vraiment gardé
-    setD((a) => a && { ...a, ...x })
+    setD((a) => a && appliquer(a, x))
     try {
       await garder(x)
       setProbleme('')
@@ -66,6 +69,17 @@ export function App() {
     enregistrer({ programme }).catch(() => {})
   }
 
+  const demarrer = (s: Seance) => {
+    void reveillerSon()
+    if (!d.encours) enregistrer({ encours: commencer(s, catalogue(d.perso), d.historique, nouvelId(), Date.now()) }).catch(() => {})
+    aller('seance')
+  }
+
+  if ('seance' in lieu && d.encours && profil) return <SeanceEnCours e={d.encours} d={d} enregistrer={enregistrer} probleme={probleme} />
+  if ('fin' in lieu) {
+    const f = d.historique.find((x) => x.id === lieu.fin)
+    if (f) return <FinSeance f={f} enregistrer={enregistrer} />
+  }
   if ('questions' in lieu && !profil) {
     // après un rechargement, on reprend à la première question sans réponse
     let n = lieu.questions
@@ -106,7 +120,8 @@ export function App() {
       </>
     )
   }
-  const ecran: Ecran = 'ecran' in lieu ? lieu.ecran : 'moi'
+  const ecran: Ecran = 'ecran' in lieu ? lieu.ecran : 'modifier' in lieu || 'questions' in lieu ? 'moi' : 'programme'
+  const depart = <Depart d={d} demarrer={demarrer} />
 
   return (
     <>
@@ -118,12 +133,16 @@ export function App() {
       )}
       <main ref={page}>
         {probleme && <p role="alert" className="erreur bandeau">{probleme}</p>}
-        {ecran === 'salle' && <Salle profil={profil} />}
+        {ecran === 'salle' && <Salle profil={profil} depart={depart} />}
         {ecran === 'programme' && (
-          <Programme d={d} page={('page' in lieu && lieu.page) || []} changer={changerProgramme} changerPerso={(perso) => enregistrer({ perso })} />
+          <Programme d={d} page={('page' in lieu && lieu.page) || []} changer={changerProgramme} changerPerso={(perso) => enregistrer({ perso })} depart={depart} demarrer={demarrer} />
         )}
         {ecran === 'progres' && (
-          <Bientot titre="Progrès">Tes charges, tes répétitions et tes records apparaîtront ici après ta première séance.</Bientot>
+          <Bientot titre="Progrès">
+            {d.historique.length === 0
+              ? 'Tes charges, tes répétitions et tes records apparaîtront ici après ta première séance.'
+              : `${d.historique.length} séance${d.historique.length > 1 ? 's' : ''} enregistrée${d.historique.length > 1 ? 's' : ''}. L’historique et les graphiques arrivent dans une prochaine version.`}
+          </Bientot>
         )}
         {ecran === 'moi' && <Moi d={d} pret={pret} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} />}
       </main>
@@ -147,7 +166,27 @@ export function App() {
   )
 }
 
-function Salle({ profil }: { profil: Profil | null }) {
+/** Le bouton du quotidien : reprendre la séance ouverte, ou commencer la prochaine. */
+function Depart({ d, demarrer }: { d: Donnees; demarrer: (s: Seance) => void }) {
+  if (d.encours) {
+    return (
+      <section className="depart">
+        <p className="note">Séance ouverte : {d.encours.nom}</p>
+        <button className="principal" onClick={() => { void reveillerSon(); aller('seance') }}>Reprendre la séance</button>
+      </section>
+    )
+  }
+  const s = d.programme && prochaine(d.programme, d.historique)
+  if (!s) return null
+  return (
+    <section className="depart">
+      <p className="note">Prochaine séance : {s.nom}, environ {minutes(s, catalogue(d.perso))} min</p>
+      <button className="principal" onClick={() => demarrer(s)}>Commencer</button>
+    </section>
+  )
+}
+
+function Salle({ profil, depart }: { profil: Profil | null; depart: ReactNode }) {
   return (
     <>
       <div className="salle" style={{ backgroundImage: `url(${BASE}salle-vide.webp)` }}>
@@ -155,8 +194,9 @@ function Salle({ profil }: { profil: Profil | null }) {
       </div>
       <div className="contenu">
         <p className="intro">Ta salle est vide. Elle se remplira avec tes séances.</p>
+        {profil && depart}
         {!installee() && <Installer />}
-        {profil ? <a className="principal" href="#/programme">Voir mon programme</a> : <a className="principal" href="#/questions/1">Commencer</a>}
+        {!profil && <a className="principal" href="#/questions/1">Commencer</a>}
       </div>
     </>
   )

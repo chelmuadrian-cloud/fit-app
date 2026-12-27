@@ -225,6 +225,20 @@ dd { text-align: right; }
 .acquis { color: var(--turquoise); }
 @media (max-width: 350px) { .bourse { grid-template-columns: 1fr; } .bourse > div + div { justify-items: start; text-align: left; } .articles li { grid-template-columns: 52px 1fr auto; gap: 10px; } .articles img, .vetement { width: 52px; height: 52px; } .articles button, .manque, .acquis { min-width: 84px; padding: 4px 10px; } }
 
+/* mur des champions */
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mur { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mur li { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 14px 6px 12px; border-radius: 16px; background: #15324c; text-align: center; font-size: 15px; line-height: 1.3; }
+.mur .gagne { background: var(--carte); }
+.mur li:not(.gagne) > b { color: var(--doux); }
+.mur .note { font-size: 14px; }
+.medaille { position: relative; display: block; width: min(76px, 100%); margin-bottom: 6px; container-type: inline-size; }
+.medaille svg { display: block; width: 100%; height: auto; }
+.medaille b { position: absolute; left: 0; right: 0; transform: translateY(-50%); text-align: center; font-family: var(--titre); font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+.trouve { color: inherit; text-decoration: none; }
+.trouve .mur li { background: none; padding: 0; }
+@media (max-width: 350px) { .mur { grid-template-columns: 1fr 1fr; } }
+
 /* séance guidée */
 .guide { padding: 0; gap: 0; }
 .guide.prepare { background: var(--jaune); color: var(--profond); }

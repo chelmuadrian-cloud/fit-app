@@ -3,6 +3,7 @@ import { appliquer, charger, enregistrer as garder, type Donnees, type Ecriture 
 import { bilanDu, conseiller } from './donnees/coach'
 import { catalogue } from './donnees/exercices'
 import { lireProfil, type Brouillon } from './donnees/profil'
+import { butGagne, reunirButs } from './donnees/trophees'
 import { creerProgramme, minutes, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
 import { commencer, prochaine } from './donnees/seance'
 import { Bourse, Boutique, VueSalle } from './ecrans/Boutique'
@@ -10,6 +11,7 @@ import { installee, Installer } from './ecrans/Installer'
 import { Moi } from './ecrans/Moi'
 import { Programme } from './ecrans/Programme'
 import { Progres } from './ecrans/Progres'
+import { Trophees } from './ecrans/Trophees'
 import { complete, Question } from './ecrans/Questions'
 import { ChoixMode, FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { useHorsLigne } from './hors-ligne/enregistrer'
@@ -43,7 +45,16 @@ export function App() {
     page.current?.scrollTo(0, 0)
   }, [lieu])
 
-  const enregistrer = useCallback(async (x: Ecriture) => {
+  const actuelles = useRef(d)
+  actuelles.current = d
+  const enregistrer = useCallback(async (demande: Ecriture) => {
+    let x = demande
+    const a = actuelles.current
+    // une séance finie ou corrigée peut atteindre le but précis (pas une restauration, qui amène ses propres trophées)
+    if (a && x.seances && !x.buts) {
+      const b = butGagne(a.profil?.but ?? null, a.historique, appliquer(a, x).historique, a.buts)
+      if (b) x = { ...x, buts: reunirButs(a.buts, [b]) }
+    }
     // l'écran change tout de suite ; si l'écriture échoue, on le dit et on relit ce qui est vraiment gardé
     setD((a) => a && appliquer(a, x))
     try {
@@ -85,7 +96,7 @@ export function App() {
   if ('seance' in lieu && d.encours && profil) return <SeanceEnCours e={d.encours} d={d} enregistrer={enregistrer} probleme={probleme} />
   if ('fin' in lieu) {
     const f = d.historique.find((x) => x.id === lieu.fin)
-    if (f) return <FinSeance f={f} historique={d.historique} enregistrer={enregistrer} />
+    if (f) return <FinSeance f={f} historique={d.historique} buts={d.buts} enregistrer={enregistrer} />
   }
   if ('questions' in lieu && !profil) {
     // après un rechargement, on reprend à la première question sans réponse
@@ -146,7 +157,7 @@ export function App() {
       )}
       <main ref={page}>
         {probleme && <p role="alert" className="erreur bandeau">{probleme}</p>}
-        {ecran === 'salle' && ('page' in lieu && lieu.page && profil ? <Boutique d={d} ecrire={ecrire} /> : <Salle d={d} depart={depart} ecrire={ecrire} />)}
+        {ecran === 'salle' && ('page' in lieu && lieu.page?.[0] === 'trophees' ? <Trophees d={d} /> : 'page' in lieu && lieu.page && profil ? <Boutique d={d} ecrire={ecrire} /> : <Salle d={d} depart={depart} ecrire={ecrire} />)}
         {ecran === 'programme' && (
           <Programme d={d} page={('page' in lieu && lieu.page) || []} changer={changerProgramme} changerPerso={(perso) => enregistrer({ perso })} depart={depart} demarrer={demarrer} mode={mode} />
         )}
@@ -204,7 +215,7 @@ function Salle({ d, depart, ecrire }: { d: Donnees; depart: ReactNode; ecrire: (
       <div className="contenu">
         {!d.profil && <p className="intro">Ta salle est vide. Elle se remplira avec tes séances.</p>}
         {d.profil && depart}
-        {d.profil && <><Bourse d={d} /><a className="secondaire" href="#/salle/boutique">Ouvrir la boutique</a></>}
+        {d.profil && <><Bourse d={d} /><div className="deux"><a className="secondaire" href="#/salle/boutique">Boutique</a><a className="secondaire" href="#/salle/trophees">Trophées</a></div></>}
         {!installee() && <Installer />}
         {!d.profil && <a className="principal" href="#/questions/1">Commencer</a>}
       </div>

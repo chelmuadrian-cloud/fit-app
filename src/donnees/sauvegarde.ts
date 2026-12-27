@@ -1,10 +1,11 @@
-import { lireProfil, type Profil } from './profil'
+import { lireDonnees, type Donnees } from './base'
 
-export const FORMAT = 1
-export type Sauvegarde = { app: 'fit-app'; format: number; creeLe: string; profil: Profil }
+/** 1 : profil. 2 : profil, programme et exercices ajoutés. */
+export const FORMAT = 2
+export type Sauvegarde = { app: 'fit-app'; format: number; creeLe: string } & Donnees
 
-export const creerSauvegarde = (profil: Profil, maintenant = new Date()): Sauvegarde => ({
-  app: 'fit-app', format: FORMAT, creeLe: maintenant.toISOString(), profil,
+export const creerSauvegarde = (d: Donnees, maintenant = new Date()): Sauvegarde => ({
+  app: 'fit-app', format: FORMAT, creeLe: maintenant.toISOString(), profil: d.profil, programme: d.programme, perso: d.perso,
 })
 
 export function nomFichier(d: Date): string {
@@ -12,7 +13,7 @@ export function nomFichier(d: Date): string {
   return `fit-app-sauvegarde-${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}.json`
 }
 
-/** Relit un fichier de sauvegarde. Rien n'est modifié ici : l'app montre d'abord le contenu. */
+/** Relit un fichier de sauvegarde, même ancien. Rien n'est modifié ici : l'app montre d'abord le contenu. */
 export function lireSauvegarde(texte: string): { sauvegarde: Sauvegarde } | { erreur: string } {
   let x: Record<string, unknown>
   try {
@@ -24,9 +25,9 @@ export function lireSauvegarde(texte: string): { sauvegarde: Sauvegarde } | { er
     return { erreur: 'Ce fichier n’est pas une sauvegarde de fit-app.' }
   }
   if (x.format > FORMAT) return { erreur: 'Cette sauvegarde vient d’une version plus récente. Mets d’abord l’app à jour.' }
-  const profil = lireProfil(x.profil)
-  if (!profil || typeof x.creeLe !== 'string' || Number.isNaN(Date.parse(x.creeLe))) {
+  const d = lireDonnees(x)
+  if (!d?.profil || typeof x.creeLe !== 'string' || Number.isNaN(Date.parse(x.creeLe))) {
     return { erreur: 'Cette sauvegarde est abîmée. Tes données actuelles n’ont pas changé.' }
   }
-  return { sauvegarde: { app: 'fit-app', format: FORMAT, creeLe: x.creeLe, profil } }
+  return { sauvegarde: { app: 'fit-app', format: FORMAT, creeLe: x.creeLe, ...d } }
 }

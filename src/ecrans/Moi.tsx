@@ -1,18 +1,20 @@
 import { useRef, useState, type FormEvent } from 'react'
+import type { Donnees } from '../donnees/base'
 import { BUTS, LIEUX, NIVEAUX, OBJECTIFS, PERSONNAGES, lireBut, texteBut, texteMateriel, type But, type Profil } from '../donnees/profil'
 import { creerSauvegarde, lireSauvegarde, nomFichier, type Sauvegarde } from '../donnees/sauvegarde'
 import { installee, Installer } from './Installer'
 
-type Props = { profil: Profil | null; pret: boolean; enregistrer: (p: Profil) => Promise<void> }
+type Props = { d: Donnees; pret: boolean; enregistrer: (x: Partial<Donnees>) => Promise<void> }
 
-export function Moi({ profil, pret, enregistrer }: Props) {
+export function Moi({ d, pret, enregistrer }: Props) {
+  const { profil } = d
   return (
     <div className="contenu">
       <h1>Moi</h1>
       {profil ? (
         <>
           <Reponses p={profil} />
-          <ButPrecis but={profil.but} enregistrer={(but) => enregistrer({ ...profil, but })} />
+          <ButPrecis but={profil.but} enregistrer={(but) => enregistrer({ profil: { ...profil, but } })} />
         </>
       ) : (
         <>
@@ -20,7 +22,7 @@ export function Moi({ profil, pret, enregistrer }: Props) {
           <a className="principal" href="#/questions/1">Commencer</a>
         </>
       )}
-      <Donnees profil={profil} enregistrer={enregistrer} />
+      <MesDonnees d={d} enregistrer={enregistrer} />
       {!installee() && <Installer />}
       <section className="carte">
         <h2>L’app</h2>
@@ -100,9 +102,14 @@ function ButPrecis({ but, enregistrer }: { but: But | null; enregistrer: (b: But
   )
 }
 
-async function donnerFichier(p: Profil) {
+const resume = (s: Sauvegarde) => {
+  const n = s.programme?.seances.length ?? 0
+  return `${n ? `Programme de ${n} séance${n > 1 ? 's' : ''}` : 'Pas de programme'}${s.perso.length ? `, ${s.perso.length} exercice${s.perso.length > 1 ? 's' : ''} à toi` : ''}.`
+}
+
+async function donnerFichier(d: Donnees) {
   const maintenant = new Date()
-  const texte = JSON.stringify(creerSauvegarde(p, maintenant), null, 2)
+  const texte = JSON.stringify(creerSauvegarde(d, maintenant), null, 2)
   const fichier = new File([texte], nomFichier(maintenant), { type: 'application/json' })
   // sur iPhone, une app installée passe par le menu Partager pour enregistrer un fichier
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [fichier] })) {
@@ -121,7 +128,8 @@ async function donnerFichier(p: Profil) {
   return `Fichier créé : ${fichier.name}`
 }
 
-function Donnees({ profil, enregistrer }: { profil: Profil | null; enregistrer: (p: Profil) => Promise<void> }) {
+function MesDonnees({ d, enregistrer }: Omit<Props, 'pret'>) {
+  const { profil } = d
   const [message, setMessage] = useState('')
   const [erreur, setErreur] = useState('')
   const [lue, setLue] = useState<Sauvegarde | null>(null)
@@ -141,18 +149,18 @@ function Donnees({ profil, enregistrer }: { profil: Profil | null; enregistrer: 
         <div className="verifier">
           <p><b>Sauvegarde du {new Date(lue.creeLe).toLocaleString('fr-CH', { dateStyle: 'long', timeStyle: 'short' })}</b></p>
           <p>
-            {OBJECTIFS[lue.profil.objectif].nom}, {NIVEAUX[lue.profil.niveau].nom.toLowerCase()}, {LIEUX[lue.profil.lieu].nom.toLowerCase()}, {lue.profil.jours} jours de {lue.profil.duree} minutes.
-            {lue.profil.but && ` But précis, ${texteBut(lue.profil.but).toLowerCase()}.`}
+            {resume(lue)} {OBJECTIFS[lue.profil!.objectif].nom}, {NIVEAUX[lue.profil!.niveau].nom.toLowerCase()}, {LIEUX[lue.profil!.lieu].nom.toLowerCase()}, {lue.profil!.jours} jours de {lue.profil!.duree} minutes.
+            {lue.profil!.but && ` But précis, ${texteBut(lue.profil!.but).toLowerCase()}.`}
           </p>
-          {profil && <p className="attention">Ton profil actuel sera remplacé.</p>}
+          {profil && <p className="attention">Ton profil et ton programme actuels seront remplacés.</p>}
           <div className="boutons">
-            <button type="button" className="principal" onClick={async () => { await enregistrer(lue.profil); setLue(null); setMessage('Sauvegarde restaurée.') }}>{profil ? 'Remplacer' : 'Restaurer'}</button>
+            <button type="button" className="principal" onClick={async () => { await enregistrer({ profil: lue.profil, programme: lue.programme, perso: lue.perso }); setLue(null); setMessage('Sauvegarde restaurée.') }}>{profil ? 'Remplacer' : 'Restaurer'}</button>
             <button type="button" onClick={() => setLue(null)}>Annuler</button>
           </div>
         </div>
       ) : (
         <div className="boutons">
-          {profil && <button type="button" onClick={async () => { setErreur(''); setMessage(await donnerFichier(profil)) }}>Sauvegarder</button>}
+          {profil && <button type="button" onClick={async () => { setErreur(''); setMessage(await donnerFichier(d)) }}>Sauvegarder</button>}
           <button type="button" onClick={() => choix.current?.click()}>Restaurer</button>
         </div>
       )}

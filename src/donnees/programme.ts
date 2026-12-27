@@ -1,0 +1,180 @@
+import { possible, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
+import type { Profil } from './profil'
+
+export type Ligne = { id: string; exercice: string; series: number; min: number; max: number; repos: number }
+export type Seance = { id: string; nom: string; exercices: Ligne[] }
+/** base : les réponses qui ont servi à le créer, pour signaler un profil modifié depuis. */
+export type Programme = { base: string; seances: Seance[] }
+
+export const LIMITES = { series: 10, repos: 600, quantite: { rep: 100, s: 3600, m: 10_000 }, seances: 14, exercices: 30 } as const
+
+let compteur = 0
+export const nouvelId = () => `${Date.now().toString(36)}${(compteur++).toString(36)}${Math.random().toString(36).slice(2, 6)}`
+
+export const signature = (p: Profil) => [p.objectif, p.niveau, p.lieu, p.lieu === 'maison' ? p.materiel.join('+') : '', p.jours, p.duree].join('|')
+
+/* ---- Séries, répétitions, repos selon l'objectif ---- */
+type Reglage = { series: number; min: number; max: number; repos: number }
+export const REGLAGES: Record<Profil['objectif'], { gros: Reglage; petit: Reglage }> = {
+  force: { gros: { series: 4, min: 4, max: 6, repos: 180 }, petit: { series: 3, min: 8, max: 10, repos: 120 } },
+  muscle: { gros: { series: 3, min: 8, max: 12, repos: 120 }, petit: { series: 3, min: 10, max: 15, repos: 75 } },
+  forme: { gros: { series: 3, min: 10, max: 15, repos: 75 }, petit: { series: 2, min: 12, max: 15, repos: 45 } },
+  hyrox: { gros: { series: 3, min: 8, max: 12, repos: 90 }, petit: { series: 3, min: 12, max: 15, repos: 45 } },
+}
+
+export function nouvelleLigne(e: Exercice, p: Pick<Profil, 'objectif' | 'niveau'>): Ligne {
+  const r = REGLAGES[p.objectif][e.gros ? 'gros' : 'petit']
+  const effort = e.role === 'cardio' || e.role === 'atelier'
+  let { min, max } = r
+  // sans poids à ajouter, 4 à 6 répétitions n'ont pas de sens : on en fait plus
+  if (!e.charge && max < 15) [min, max] = [8, 15]
+  if (e.fixe) [min, max] = e.fixe
+  return {
+    id: nouvelId(), exercice: e.id, min, max,
+    series: Math.max(1, (effort ? 3 : r.series) - (p.niveau === 'debutant' ? 1 : 0)),
+    repos: effort ? 90 : r.repos,
+  }
+}
+
+/* ---- Durée estimée ---- */
+export const ECHAUFFEMENT = 8 * 60
+const INSTALLATION = 120
+export function duree(s: Seance, cat: Catalogue): number {
+  return s.exercices.reduce((t, l) => {
+    const e = cat.get(l.exercice)
+    const q = (l.min + l.max) / 2
+    const effort = e?.unite === 's' ? q : e?.unite === 'm' ? q * (e.id === 'course' ? 0.33 : e.fixe && e.fixe[0] >= 100 ? 0.27 : 1.2) : q * 3.5
+    return t + l.series * effort + (l.series - 1) * l.repos + INSTALLATION
+  }, s.exercices.length ? ECHAUFFEMENT : 0)
+}
+export const minutes = (s: Seance, cat: Catalogue) => Math.max(5, Math.round(duree(s, cat) / 60 / 5) * 5)
+
+/* ---- Programme proposé ---- */
+const MODELES: Record<string, { nom: string; roles: Role[] }> = {
+  corpsA: { nom: 'Corps entier A', roles: ['genoux', 'pousse', 'tire', 'hanches', 'abdos', 'epaules', 'biceps', 'triceps', 'mollets'] },
+  corpsB: { nom: 'Corps entier B', roles: ['hanches', 'pousse-haut', 'tire-haut', 'fente', 'mollets', 'abdos', 'triceps', 'biceps', 'pousse'] },
+  corpsC: { nom: 'Corps entier C', roles: ['fente', 'tire', 'pousse', 'hanches', 'triceps', 'biceps', 'abdos', 'mollets', 'epaules'] },
+  pousser: { nom: 'Pousser', roles: ['pousse', 'pousse-haut', 'triceps', 'epaules', 'pousse', 'abdos', 'triceps', 'pousse', 'abdos'] },
+  tirer: { nom: 'Tirer', roles: ['tire-haut', 'tire', 'biceps', 'tire', 'abdos', 'hanches', 'biceps', 'tire', 'abdos'] },
+  jambes: { nom: 'Jambes', roles: ['genoux', 'hanches', 'mollets', 'fente', 'hanches', 'abdos', 'genoux', 'fente', 'hanches'] },
+  haut: { nom: 'Haut du corps', roles: ['pousse', 'tire', 'pousse-haut', 'tire-haut', 'biceps', 'triceps', 'epaules', 'abdos', 'pousse'] },
+  bas: { nom: 'Bas du corps', roles: ['genoux', 'hanches', 'mollets', 'fente', 'abdos', 'hanches', 'genoux', 'fente', 'abdos'] },
+  hyrox: { nom: 'Course et ateliers', roles: ['cardio', 'atelier', 'atelier', 'atelier', 'atelier', 'fente', 'atelier', 'atelier', 'pousse'] },
+}
+const NOMBRE: Record<Profil['duree'], number> = { 30: 3, 45: 5, 60: 6, 75: 8 }
+
+export function modeles(p: Profil): string[] {
+  const ppl = ['pousser', 'tirer', 'jambes']
+  if (p.objectif === 'hyrox') {
+    return {
+      2: ['corpsA', 'hyrox'], 3: ['corpsA', 'hyrox', 'corpsB'], 4: ['corpsA', 'hyrox', 'corpsB', 'hyrox'],
+      5: ['haut', 'hyrox', 'bas', 'hyrox', 'corpsA'], 6: ['haut', 'hyrox', 'bas', 'hyrox', 'corpsA', 'hyrox'],
+    }[p.jours]
+  }
+  return {
+    2: ['corpsA', 'corpsB'], 3: p.niveau === 'debutant' ? ['corpsA', 'corpsB', 'corpsC'] : ppl,
+    4: ['haut', 'bas', 'haut', 'bas'], 5: [...ppl, 'haut', 'bas'], 6: [...ppl, ...ppl],
+  }[p.jours]
+}
+
+export function creerProgramme(p: Profil, cat: Catalogue): Programme {
+  const dispo = [...cat.values()].filter((e) => !e.perso && possible(e, p))
+  const vus = new Map<string, number>()
+  const liste = modeles(p)
+  const seances = liste.map((m, i): Seance => {
+    const { nom, roles } = MODELES[m]
+    const s: Seance = { id: nouvelId(), nom: liste.filter((x) => x === m).length > 1 ? `${nom} ${liste.slice(0, i + 1).filter((x) => x === m).length}` : nom, exercices: [] }
+    for (const role of roles) {
+      if (s.exercices.length >= NOMBRE[p.duree]) break
+      const pris = new Set(s.exercices.map((l) => l.exercice))
+      const tous = dispo.filter((e) => e.role === role && !pris.has(e.id))
+      const choix = dispo.some((e) => e.role === role && !e.secours) ? tous.filter((e) => !e.secours) : tous
+      const adaptes = p.niveau === 'debutant' && choix.some((e) => !e.avance) ? choix.filter((e) => !e.avance) : choix
+      // on varie : d'abord ce qui est le moins vu dans la semaine
+      const e = adaptes.sort((a, b) => (vus.get(a.id) ?? 0) - (vus.get(b.id) ?? 0))[0]
+      if (!e) continue
+      vus.set(e.id, (vus.get(e.id) ?? 0) + 1)
+      s.exercices.push(nouvelleLigne(e, p))
+    }
+    // longs repos : on enlève les derniers exercices plutôt que de dépasser le temps choisi
+    while (s.exercices.length > 2 && duree(s, cat) > p.duree * 60 * 1.1) s.exercices.pop()
+    return s
+  })
+  return { base: signature(p), seances }
+}
+
+/** Muscles jamais travaillés dans la semaine, parmi ceux qu'on peut travailler avec le matériel. */
+export function musclesOublies(prog: Programme, cat: Catalogue, p: Profil): Muscle[] {
+  const faits = new Set<Muscle>()
+  for (const s of prog.seances) for (const l of s.exercices) for (const m of [...(cat.get(l.exercice)?.muscles ?? []), ...(cat.get(l.exercice)?.aide ?? [])]) faits.add(m)
+  const travaillables = new Set([...cat.values()].filter((e) => possible(e, p)).flatMap((e) => e.muscles))
+  return (Object.keys(MUSCLES) as Muscle[]).filter((m) => travaillables.has(m) && !faits.has(m))
+}
+
+/** Remplaçants : même rôle d'abord, puis même muscle principal. */
+export function equivalents(e: Exercice, cat: Catalogue, p: Profil): Exercice[] {
+  const l = [...cat.values()].filter((x) => x.id !== e.id && possible(x, p))
+  const role = l.filter((x) => x.role === e.role)
+  return [...role, ...l.filter((x) => x.role !== e.role && x.muscles.some((m) => m === e.muscles[0]))]
+}
+
+/* ---- Modifications : chaque fonction rend un nouveau programme ---- */
+export const deplacer = <T,>(l: T[], de: number, vers: number): T[] => {
+  if (vers < 0 || vers >= l.length) return l
+  const r = [...l]
+  r.splice(vers, 0, ...r.splice(de, 1))
+  return r
+}
+export const changerSeance = (p: Programme, id: string, f: (s: Seance) => Seance): Programme => ({ ...p, seances: p.seances.map((s) => (s.id === id ? f(s) : s)) })
+export const changerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
+  changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map((l) => (l.id === ligne ? { ...l, ...x } : l)) }))
+export const enleverLigne = (p: Programme, seance: string, ligne: string): Programme =>
+  changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.filter((l) => l.id !== ligne) }))
+
+/** Applique un réglage à tous les gros ou petits exercices. Durées et distances ne changent pas. */
+export function toutRegler(p: Programme, cat: Catalogue, r: { gros: Reglage; petit: Reglage }): Programme {
+  return {
+    ...p,
+    seances: p.seances.map((s) => ({
+      ...s,
+      exercices: s.exercices.map((l) => {
+        const e = cat.get(l.exercice)
+        if (!e || e.role === 'cardio' || e.role === 'atelier') return l
+        const x = r[e.gros ? 'gros' : 'petit']
+        return e.unite === 'rep' && !e.fixe ? { ...l, ...x } : { ...l, series: x.series, repos: x.repos }
+      }),
+    })),
+  }
+}
+
+/* ---- Relecture ---- */
+const entier = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max
+const id = (x: unknown): x is string => typeof x === 'string' && /^[a-z0-9]+$/.test(x)
+
+export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
+  const p = x as Programme | null
+  if (!p || typeof p !== 'object' || typeof p.base !== 'string' || !Array.isArray(p.seances)) return null
+  const seances: Seance[] = []
+  for (const s of p.seances) {
+    if (!s || !id(s.id) || typeof s.nom !== 'string' || !s.nom.trim() || !Array.isArray(s.exercices)) return null
+    const exercices: Ligne[] = []
+    for (const l of s.exercices) {
+      const e = l && cat.get(l.exercice)
+      if (!e || !id(l.id) || !entier(l.series, 1, LIMITES.series) || !entier(l.repos, 0, LIMITES.repos)) return null
+      if (!entier(l.min, 1, LIMITES.quantite[e.unite]) || !entier(l.max, l.min, LIMITES.quantite[e.unite])) return null
+      exercices.push({ id: l.id, exercice: l.exercice, series: l.series, min: l.min, max: l.max, repos: l.repos })
+    }
+    seances.push({ id: s.id, nom: s.nom.slice(0, 40), exercices })
+  }
+  return { base: p.base, seances }
+}
+
+/* ---- Textes ---- */
+export const texteRepos = (s: number) => (s === 0 ? 'aucun' : s < 60 ? `${s}\u00a0s` : `${Math.floor(s / 60)}\u00a0min${s % 60 ? `\u00a0${s % 60}` : ''}`)
+/** 45 s, 3 min, 500 m, 12 */
+export const texteQuantite = (min: number, max: number, u: Exercice['unite']): string => {
+  const enMin = u === 's' && min >= 60 && min % 60 === 0 && max % 60 === 0
+  const [a, b] = enMin ? [min / 60, max / 60] : [min, max]
+  return (a === b ? `${a}` : `${a} à ${b}`) + (enMin ? '\u00a0min' : u === 'rep' ? '' : `\u00a0${u}`)
+}
+export const texteLigne = (l: Ligne, e: Exercice) => `${l.series}\u00a0×\u00a0${texteQuantite(l.min, l.max, e.unite)}, repos\u00a0${texteRepos(l.repos)}`

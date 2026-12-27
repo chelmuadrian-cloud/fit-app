@@ -133,6 +133,8 @@ describe('mode Guidé', () => {
   })
   it('place les bips au départ, à la poussée et à la fin', () => {
     expect(bipsRepetitions(0, 2, 3).map((b) => [Number(b.dans.toFixed(2)), b.note])).toEqual([[0, 1320], [1.65, 990], [3, 440], [4.65, 990], [6, 660]])
+    // tirer : la note haute d'abord
+    expect(bipsRepetitions(0, 2, 3, true).map((b) => b.note)).toEqual([1320, 440, 990, 440, 660])
   })
 })
 

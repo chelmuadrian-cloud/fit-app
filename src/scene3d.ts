@@ -15,7 +15,12 @@ type Scene = { canvas: HTMLCanvasElement; textures: () => Promise<unknown>; mont
 type Fenetre = { Scene3D?: { ouvrir: () => Promise<Scene> }; FIT3D_BASE?: string }
 
 /** Les exercices animés, et le nom de leur mouvement. */
-const MOUVEMENTS: Record<string, string> = { 'squat-halteres': 'sqh', 'squat-corps': 'sqc', pompes: 'pompe4', gainage: 'gain4' }
+const MOUVEMENTS: Record<string, string> = {
+  'squat-halteres': 'sqh', 'squat-corps': 'sqc', pompes: 'pompe4', gainage: 'gain4',
+  squat: 'sqb', developpe: 'dc', souleve: 'sdt', tractions: 'trac', 'rowing-halteres': 'rowh', fentes: 'fente',
+}
+/** Ces exercices commencent par l'effort : la note haute sonne au départ, la note grave au retour. */
+export const commenceParLEffort = (exercice: string) => ['souleve', 'tractions', 'rowing-halteres'].includes(exercice)
 export const mouvement = (exercice: string): string | null => MOUVEMENTS[exercice] ?? null
 
 let chargement: Promise<Scene> | null = null

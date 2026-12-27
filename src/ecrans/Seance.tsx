@@ -11,7 +11,7 @@ import {
   type EnCours, type Preferences, type Ressenti, type SeanceFaite,
 } from '../donnees/seance'
 import { aller } from '../navigation'
-import { mouvement, type Etat3D } from '../scene3d'
+import { commenceParLEffort, mouvement, type Etat3D } from '../scene3d'
 import { Salle3D } from './Salle3D'
 import { Medaille } from './Trophees'
 import { bipsChrono, bipsRepetitions, bipsRepos, programmer, reveillerSon, taire } from '../sons'
@@ -137,7 +137,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
     const m = Date.now()
     if (e.pause) taire()
     else if (e.phase === 'repos') programmer(bipsRepos((e.finRepos - m) / 1000))
-    else if (e.phase === 'serie' && e.chrono !== null) programmer(auto && l.unite === 'rep' ? bipsRepetitions((e.chrono - m) / 1000, l.max, tempo) : bipsChrono((e.chrono - m) / 1000, l.min, l.max))
+    else if (e.phase === 'serie' && e.chrono !== null) programmer(auto && l.unite === 'rep' ? bipsRepetitions((e.chrono - m) / 1000, l.max, tempo, commenceParLEffort(l.exercice)) : bipsChrono((e.chrono - m) / 1000, l.min, l.max))
     else taire()
   }, [e.phase, e.finRepos, e.chrono, e.pause, l.min, l.max, l.unite, auto, tempo, sonRelance])
   useEffect(() => {

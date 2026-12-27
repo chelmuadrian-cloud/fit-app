@@ -84,7 +84,7 @@ MOUV.sqh={mu:[['qua','fes','moy'],['add','isc'],['abd','lom']],dur:D.T*1000,cam:
  return pose(k,B,lire(table(B),k)+br(.0016,1.1,tm,0),{hx:br(.0022,.83,tm,1),dt:br(.22,.9,tm,2),hd:br(.5,.6,tm,3),br:souffle(t),eff:effort(t),lz:Math.max(-.012,Math.min(.012,a*.0016))+br(.0016,1.6,tm,4)})},
  pr:()=>{const a=halt(),b=halt();return[[Gr(a,b),w=>{[[a,w.L],[b,w.R]].forEach(([o,h])=>{o.position.copy(h.g);o.quaternion.setFromUnitVectors(X,h.kn)})}]]}};
 const omb=(w,h,a)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:omb.t??=toile(128,(c,n)=>{const k=c.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);k.addColorStop(0,'rgba(0,0,0,1)');k.addColorStop(.45,'rgba(0,0,0,.55)');k.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=k;c.fillRect(0,0,n,n)}),transparent:true,depthWrite:false,opacity:a}));m.rotation.order='YXZ';m.rotation.x=-R90;m.renderOrder=1;return m};
-const contacts=S=>{const l=omb(.20,.42,.85),r=omb(.20,.42,.85),b=omb(1.25,1.05,.42),ml=omb(.19,.30,.8),mr=omb(.19,.30,.8);S.s.add(l,r,b,ml,mr);return()=>{const w=S.B.w,sol=!!S.M.sol;[[ml,w.L],[mr,w.R]].forEach(([o,f])=>{o.visible=sol;if(sol){const e=S.M.coudes;o.position.set(f.hand.x-(e?(f.hand.x-f.el.x)/2:0),.0045,e?(f.hand.z+f.el.z)/2+.03:f.hand.z+.06);o.scale.set(1,e?1.5:1,1)}});[l,r].forEach(o=>o.scale.set(sol?.8:1,sol?.5:1,1));[[l,w.L],[r,w.R]].forEach(([o,f],i)=>{o.position.set((f.foot.x+f.toe.x)/2,.0035,(f.foot.z+f.toe.z)/2);o.rotation.y=Math.atan2(f.toe.x-f.foot.x,f.toe.z-f.foot.z)});b.position.set(w.hip.x*.5,.0038,sol?(w.hip.z+w.neck.z)/2-.1:w.hip.z*.6);b.scale.set(sol?.62:1,sol?1.45:1,1);b.material.opacity=sol?.78-.9*Math.min(.6,w.neck.y):.50-.22*Math.min(1,w.hip.y)}};
+const contacts=S=>{const l=omb(.20,.42,.85),r=omb(.20,.42,.85),b=omb(1.25,1.05,.42),ml=omb(.19,.30,.8),mr=omb(.19,.30,.8);S.s.add(l,r,b,ml,mr);return()=>{const w=S.B.w,sol=!!S.M.sol;[[ml,w.L],[mr,w.R]].forEach(([o,f])=>{o.visible=sol;if(sol){const e=S.M.coudes;o.position.set(f.hand.x-(e?(f.hand.x-f.el.x)/2:0),.0045,e?(f.hand.z+f.el.z)/2+.03:f.hand.z+.06);o.scale.set(1,e?1.5:1,1)}});[l,r].forEach(o=>o.scale.set(sol?.8:1,sol?.5:1,1));[[l,w.L],[r,w.R]].forEach(([o,f],i)=>{o.material.opacity=.85*Math.max(0,1-Math.max(0,Math.min(f.foot.y-.10,f.toe.y-.03))*5);o.position.set((f.foot.x+f.toe.x)/2,.0035,(f.foot.z+f.toe.z)/2);o.rotation.y=Math.atan2(f.toe.x-f.foot.x,f.toe.z-f.foot.z)});b.position.set(w.hip.x*.5,.0038,sol?(w.hip.z+w.neck.z)/2-.1:w.hip.z*.6);b.scale.set(sol?.62:1,sol?1.45:1,1);b.material.opacity=sol?.78-.9*Math.min(.6,w.neck.y):.50-.22*Math.min(1,w.hip.y)}};
 /* squat sans poids : les bras montent devant pour l'équilibre */
 const poseC=(k,B,z,o={})=>{const P=pose(k,B,z,o),A=(B.La+B.Lf)/.55,e=bo(.02,.85,k),m=(a,b)=>a+(b-a)*e;P.hand=[1,1].map(()=>({rel:[m(.075,-.045)*A,m(-.522,-.03)*A,m(.03,.525)*A],pole:[m(.12,.9),m(-.05,-.45),m(-1,-.05)],pal:[m(-1,-.25),m(0,-1),0],curl:m(.34,.10)}));return P};
 const tableC=B=>solo(B,'sqc',()=>{const o=[];let z=0;for(let i=0;i<=24;i++){for(let n=0;n<14;n++){B.pose(poseC(i/24,B,z));z-=(masse(B,0)-.045)*.75}o.push(z)}return o});
@@ -108,5 +108,74 @@ MOUV.pompe4={mu:[['pec'],['tri','dav'],['abd','obl','fes']],dur:DP.T*1000,sol:1,
 /* gainage : coudes sous les épaules, avant-bras au sol, on tient et on respire */
 const gainDe=B=>solo(B,'gain',()=>{const H0={abs:[.17,.052,.60],pole:[.10,-1,-.35],pal:[-1,0,0],curl:.55},o={p0:62,a0:10,zt:-.86,H:H0},y=B.La+.045;let a=pente(B,y,o);B.pose(planche(B,a,o));const H={...H0,abs:[Math.abs(B.w.L.sh.x)-.012,.052,B.w.L.sh.z+B.Lf*.997]};a=pente(B,y,{...o,H});return{...o,H,a}});
 MOUV.gain4={coudes:1,mu:[['abd'],['obl','qua'],['dav','fes','lom']],dur:4200,sol:1,cam:[58,.32,3.9,12,0,.86],at(ph,B,tm=0){const o=gainDe(B),r=.5-.5*Math.cos(ph*2*Math.PI);return planche(B,o.a+br(.07,2.1,tm,0)+.05*Math.sin(tm*23)*.35,{...o,k:r,hx:br(.0014,1.0,tm,1),br:.75*r,eff:.72+.12*Math.sin(tm*5.1)+.08*r,hd:br(.5,.7,tm,2),bas:-1.5,arc:1})},pr:()=>[tapis()]};
+/* ---- Avec du matériel. repos() : la posture entre les séries, barre posée ; prise() : les étapes pour saisir et se placer. ---- */
+const LJ=B=>B.Lt+B.Lk,ech=B=>LJ(B)/.80,AB=B=>B.La+B.Lf;
+/* rythme qui commence par l'effort (tirer), puis retour freiné */
+const tirage=(D,t)=>t<D.mon?mj(Math.pow(t/D.mon,.92)):t<D.mon+D.haut?1:t<D.mon+D.haut+D.des?1-mj((t-D.mon-D.haut)/D.des):0;
+const DT={mon:1.12,haut:.40,des:1.25,bas:.23,T:3.0},eT=(D,t)=>t<D.mon?1-.45*bo(.5,1,t/D.mon):t<D.mon+D.haut?.72:.30+.35*bo(0,.5,(t-D.mon-D.haut)/D.des),sT=(D,t)=>t<D.mon?1-bo(.1,1,t/D.mon):bo(D.mon+D.haut,D.T-.1,t);
+/* déplace le bassin jusqu'à ce que l'épaule soit au point voulu */
+const placer=(B,P,y,z)=>{for(let i=0;i<4;i++){B.pose(P);const s=B.w.L.sh;P.hip=[P.hip[0]+(y==null?0:y-s.y),P.hip[1]+z-s.z]}return P};
+/* la barre olympique : manchons, colliers et disques */
+const barre=()=>{const g=Gr(Cy(.0145,1.32,molet,null,[0,0,R90]));for(const s of[-1,1]){g.add(Cy(.019,.016,chrome,[s*.665,0,0],[0,0,R90]),Cy(.025,.36,chrome,[s*.855,0,0],[0,0,R90]));[[.225,.052,gomme,0],[.225,.036,turq,.047],[.15,.026,jaune,.082]].forEach(([R,e,c,x])=>{const d=disque(R,e,c);d.rotation.z=R90;d.position.x=s*(.705+x);g.add(d)});g.add(Cy(.034,.024,chrome,[s*.818,0,0],[0,0,R90]))}return fondre(g)};
+const tenir=(o)=>[o,(w,k,P)=>o.position.set(0,P.barre[0],P.barre[1])];
+/* deux montants avec crochets : y hauteur de la barre posée, z sa place */
+const montants=(y,z,x=.52)=>{const g=new T.Group();for(const s of[-1,1])g.add(Bx(.06,y+.10,.06,acier,[s*x,(y+.10)/2,z-.062]),Bx(.055,.045,.62,acier,[s*x,.0225,z-.05]),Bx(.045,.014,.075,turq,[s*x,y-.022,z+.002]),Bx(.045,.040,.012,turq,[s*x,y-.004,z+.036]));g.add(Bx(2*x,.045,.05,acier,[0,.05,z-.30]));return fondre(g)};
+
+/* ---- Squat à la barre : la barre reste sur une ligne verticale, au-dessus du milieu du pied ---- */
+const sqbP=(k,B,z,o={})=>{const P=pose(k,B,z,{...o,dt:(o.dt||0)+3+6*k});P.arc=-2*k;P.hd=4-.60*P.t;P.hand=P.hand.map(()=>({rel:[.2,0,0],pole:[.3,-1,-.5]}));B.pose(P);const f=B.s=='f',b=v(0,f?-.012:-.020,f?-.076:-.088).applyQuaternion(B.w.qc).add(B.w.neck);P.barre=[b.y,b.z];
+ P.hand=[1,1].map(()=>({abs:[(f?.315:.375),b.y,b.z],pole:[.45,-1,-.55+.25*k],pal:[0,.25,1],g:1,kn:[1,0,0],curl:.9}));return P};
+const sqbT=B=>solo(B,'sqb',()=>{const o=[];let z=0;for(let i=0;i<=24;i++){for(let n=0;n<5;n++)z-=sqbP(i/24,B,z).barre[1]-.05;o.push(z)}return o});
+const RECUL=.20;
+/* mains levées devant les épaules, coudes vers le bas : l'étape qui évite un coude qui se retourne */
+const devant=(B,P,x,y,z)=>{B.pose(P);const e=B.w.L.sh;return[1,1].map(()=>({abs:[x,e.y+y,e.z+z],pole:[.55,-1,-.35],pal:[-.2,.1,1],curl:.25,shr:.6}))};
+MOUV.sqb={mu:[['qua','fes','moy'],['add','isc'],['abd','lom']],dur:D.T*1000,D,vue:[44,.90,5.15,6,-.04,.98],at(ph,B,tm=0){const t=(ph%1)*D.T,k=course(t);return sqbP(k,B,lire(sqbT(B),k)+br(.0012,1.1,tm,0),{hx:br(.0018,.83,tm,1),dt:br(.18,.9,tm,2),hd:0,br:souffle(t),eff:effort(t)})},
+ repos(B,tm=0){const P=MOUV.sqc.at(0,B,tm);P.barre=this.pose0(B);P.hip=[P.hip[0],P.hip[1]-RECUL];P.foot=P.foot.map(f=>({...f,z:f.z-RECUL}));return P},
+ pose0(B){return solo(B,'sqb0',()=>{const b=sqbP(0,B,lire(sqbT(B),0)).barre;return[b[0]-.012,b[1]-RECUL]})},
+ prise(B){const r=this.repos(B),b=this.pose0(B),a=sqbP(.035,B,lire(sqbT(B),.035)-RECUL),c=sqbP(0,B,lire(sqbT(B),0)-RECUL),d=sqbP(0,B,lire(sqbT(B),0));a.foot=a.foot.map(f=>({...f,z:-RECUL}));c.foot=c.foot.map(f=>({...f,z:-RECUL}));r.barre=a.barre=b;const m={...r,hand:devant(B,r,.40,-.02,.17)};return[[0,r],[.20,m],[.38,a],[.48,c],[1,d,[.02,.62],[.40,1]]]},
+ pr:(P,K,B)=>{const b=MOUV.sqb.pose0(B);return[tenir(barre()),[montants(b[0],b[1]),()=>{}]]}};
+
+/* ---- Soulevé de terre : bras tendus, la barre monte le long des jambes ---- */
+const sdtP=(k,B,o={})=>{const f=B.s=='f',A=AB(B),s=ech(B),haut=bo(.38,1,k),yb=.225+(B.ay+LJ(B)*(f?.885:.848)-.225)*k,zb=(.105+.056*Math.sin(Math.PI*Math.min(1,k*1.02))+.066*haut)*s,t=(f?61:63)*(1-haut)-1*haut,dx=(f?.262:.300)-Math.abs(solo(B,'ep',()=>{B.pose(debout0(B));return B.w.L.sh.x})),L=Math.sqrt((A*.992+.082)**2-dx*dx),dz=-.018*(1-haut)-.134*haut-.034*Math.sin(Math.PI*Math.min(1,k*1.02));
+ const P={hip:[.6*s,-.3],t:t+(o.dt||0),tp:t-2*(1-haut),arc:3*(1-haut)-1.5*haut,hd:4-.55*t,hx:o.hx||0,br:o.br||0,k,eff:o.eff??.5,barre:[yb,zb],hand:[1,1].map(()=>({abs:[f?.262:.300,yb,zb],pole:[.5,0,-1],pal:[0,0,-1],g:1,kn:[1,0,0],shr:.2,curl:.95})),foot:[1,1].map(()=>({x:.105*s,y:B.ay,z:0,yaw:10,out:.20+.10*(1-haut)}))};
+ const y=yb+Math.sqrt(Math.max(.01,L*L-dz*dz));return placer(B,P,Math.min(y,o.max??9),zb+dz)};
+const debout0=B=>pose(0,B,0);
+MOUV.sdt={mu:[['fes','isc','lom'],['qua','tra','dor'],['avb','abd','rho']],dur:DT.T*1000,D:DT,tire:1,vue:[46,.80,5.1,9,.05,.98],at(ph,B,tm=0){const t=(ph%1)*DT.T,k=tirage(DT,t),y=solo(B,'sdtY',()=>{B.pose(debout0(B));return B.w.L.sh.y});return sdtP(k,B,{max:y+.004,hx:br(.0014,.83,tm,1)*k,br:sT(DT,t),eff:eT(DT,t)})},
+ repos(B,tm=0){const P=MOUV.sqc.at(0,B,tm);P.barre=[.225,.105*ech(B)];P.foot=P.foot.map(f=>({...f,x:.105*ech(B),yaw:10}));return P},prise(B){return[[0,this.repos(B)],[1,this.at(0,B)]]},pr:()=>[tenir(barre())]};
+
+/* ---- Rowing haltères : dos fixe, les coudes tirent vers les hanches ---- */
+const rowP=(k,B,z,o={})=>{const s=ech(B),A=AB(B)/.55,t=58,m=(a,b)=>a+(b-a)*k;return{hip:[B.ay+.905*LJ(B),z],hx:o.hx||0,t:t+(o.dt||0)-1.5*k,tp:t-4,arc:1,hd:-34,br:o.br||0,k,eff:o.eff??.5,
+ hand:[1,-1].map(e=>({rel:[(m(.080,.105)+(B.s=='f'?.028:0))*A,m(-.628,-.275)*A,m(.035,-.205)*A],pole:[.28,m(-.1,.75),-1],pal:[-1,0,0],g:1,kn:[.06*e,m(0,-.18),1],shr:.5})),foot:[1,1].map(()=>({x:.135*s,y:B.ay,z:0,yaw:12,out:.26}))}};
+const rowT=B=>solo(B,'row',()=>[0,1].map(k=>{let z=-.2;for(let n=0;n<16;n++){B.pose(rowP(k,B,z));z-=(masse(B,.30)-.05)*.8}return z}));
+MOUV.rowh={mu:[['dor','rho'],['dar','bic','tra'],['lom','isc','abd']],dur:DT.T*1000,D:DT,tire:1,vue:[58,.80,4.35,8,.05,.80],at(ph,B,tm=0){const t=(ph%1)*DT.T,k=tirage(DT,t),z=rowT(B);return rowP(k,B,z[0]+(z[1]-z[0])*k,{hx:br(.0014,.83,tm,1),dt:br(.2,.9,tm,2),br:sT(DT,t),eff:eT(DT,t)})},
+ repos(B,tm=0){return MOUV.sqh.at(0,B,tm)},prise(B){return[[0,this.repos(B)],[1,this.at(0,B)]]},pr:()=>MOUV.sqh.pr()};
+
+/* ---- Fentes : un pas en avant, descente droite, retour ; une jambe puis l'autre ---- */
+const DF={des:1.55,bas:.12,mon:1.33,haut:0,T:3.0};
+/* le pied tourne autour des orteils, qui ne glissent pas */
+const pointe=(B,zt,p)=>{const J=n=>B.J[Fit3D.bi[n]],a=J('footL'),t=J('toeL'),dy=t.y-a.y,dz=t.z-a.z,R=p*DEG;return{y:t.y-(dy*Math.cos(R)-dz*Math.sin(R)),z:zt-(dy*Math.sin(R)+dz*Math.cos(R))}};
+MOUV.fente={mu:[['qua','fes'],['isc','add','moy'],['abd','lom']],dur:3000,D:DF,vue:[50,.84,4.7,6,.04,.80],at(ph,B,tm=0){const s=ech(B),L=.77*s,z0=-.37*s,u=ph%1,pas=mj(Math.max(0,Math.min(1,u/.26)))*(1-mj(Math.max(0,Math.min(1,(u-.74)/.26)))),k=mj(Math.max(0,Math.min(1,(u-.13)/.375)))*(1-mj(Math.max(0,Math.min(1,(u-.545)/.335)))),av=u<.26?Math.sin(Math.PI*u/.26):u>.74?Math.sin(Math.PI*(u-.74)/.26):0;
+ const hb=.065+B.Lt*.985,h0=B.ay+.994*LJ(B),hip=[h0+(hb-h0)*k-.016*pas*(1-k),z0+L*(.40*pas+.145*k)],J=n=>B.J[Fit3D.bi[n]],zt=z0+J('toeL').z-J('footL').z,p=56*bo(.04,.92,k)+8*pas*(1-k),ar=pointe(B,zt,p),P=pose(0,B,0),A=AB(B)/.55,t=2+6*k;
+ const F1={x:.105*s,y:B.ay+.085*s*av,z:z0+L*pas,yaw:6,out:.10,p:-10*av*(u<.5?1:.3)},F2={x:.105*s,y:ar.y,z:ar.z,p,yaw:4,out:.08};const g=(B.rep||0)%2;
+ return{...P,hip,hx:(g?1:-1)*.012*pas*(1-k)+br(.0016,.83,tm,1),t,tp:t-1,arc:0,hd:4-.62*t,br:bo(.05,.5,u)*(1-bo(.55,.9,u)),k,eff:.30+.65*k,hand:P.hand.map(h=>({...h,rel:[h.rel[0]+.012*A,h.rel[1],h.rel[2]+.012*k]})),foot:g?[F2,F1]:[F1,F2]}},pr:()=>MOUV.sqh.pr()};
+
+/* ---- Développé couché : la barre descend au bas des pectoraux et remonte au-dessus des épaules ---- */
+const HB=.455;
+const dcP=(k,B,o={})=>{const f=B.s=='f',s=ech(B),dy=f?.096:.079,P={nuque:[1,.02,-.25],hip:[HB+dy,0],hx:0,t:f?-93:-90.6,tp:-88,arc:f?0:1.5,hd:o.tete??-31,br:o.br||0,k,eff:o.eff??.5,hand:[1,1].map(()=>({rel:[.1,.2,0],pole:[1,-.4,.2]})),foot:[1,1].map(()=>({x:.255*s,y:B.ay,z:.400*s,yaw:16,out:.42,ky:.5}))};
+ B.pose(P);const e=B.w.L.sh,x=f?.345:.405,dx=x-e.x,yh=e.y+Math.sqrt((AB(B)*.985)**2-dx*dx)+.052,yb=e.y+(f?.150:.158),kz=bo(0,1,k),b=[yh+(yb-yh)*k,e.z+.018+(f?.098:.112)*kz];P.barre=b;P.ep=[e.y,e.z,yh];
+ P.hand=[1,1].map(()=>({abs:[x,b[0],b[1]],pole:[1,-.55,.42],pal:[0,-.12,1],g:1,kn:[1,0,0],shr:.15,curl:.95}));return P};
+const banc=()=>{const g=new T.Group();g.add(Bx(.30,.075,1.22,cuir,[0,HB-.0375,-.475],null,.02),Bx(.26,.014,1.16,turq,[0,HB-.083,-.475]),Bx(.06,.05,1.14,acier,[0,HB-.115,-.475]));for(const z of[-.02,-.95])g.add(Bx(.06,HB-.13,.06,acier,[0,(HB-.13)/2,z]),Bx(.46,.045,.06,acier,[0,.0225,z]));return fondre(g)};
+MOUV.dc={mu:[['pec'],['tri','dav'],['abd','dor']],dur:DP.T*1000,D:DP,vue:[56,.68,4.75,15,-.20,1.0],lache:1,at(ph,B,tm=0){const t=(ph%1)*DP.T,k=courseDe(DP,t);return dcP(k,B,{br:.4+.6*souffleDe(DP,t),eff:effortDe(DP,t)})},
+ park(B){return solo(B,'dcp',()=>{const e=dcP(0,B).ep;return[e[2]-.050,e[1]-.115]})},
+ repos(B,tm=0){const f=B.s=='f',P=dcP(0,B,{br:.5+.5*Math.sin(tm*1.6)}),e=P.ep;P.barre=this.park(B);P.eff=.1;P.hand=[1,1].map(()=>({abs:[.075,e[0]+(f?.082:.090),e[1]+(f?.30:.345)],pole:[1,.05,-.1],pal:[0,-1,.1],curl:.16}));return P},
+ prise(B){const a=dcP(0,B),b=this.park(B);a.barre=b;a.hand=a.hand.map(h=>({...h,abs:[h.abs[0],b[0],b[1]]}));return[[0,this.repos(B)],[.55,a],[1,this.at(0,B)]]},pr:(P,K,B)=>{const b=MOUV.dc.park(B);return[tenir(barre()),[banc(),()=>{}],[montants(b[0],b[1],.50),()=>{}]]}};
+
+/* ---- Tractions : bras tendus en bas, menton au-dessus de la barre en haut ---- */
+const tracY=B=>solo(B,'trY',()=>{B.pose(debout0(B));return B.w.L.sh.y+AB(B)*.985+.135});
+const tracP=(k,B,o={})=>{const f=B.s=='f',yb=tracY(B),x=f?.265:.315,A=AB(B),P={hip:[1,0],hx:o.hx||0,t:-13*bo(.1,.9,k)+(o.dt||0),tp:-13*bo(.1,.9,k)+6,arc:-3*k,hd:-7-3*k,br:o.br||0,k,eff:o.eff??.5,barre:[yb,0],hand:[1,1].map(()=>({abs:[x,yb,0],pole:[.85,-1,.42-.25*k],pal:[0,.1,1],g:1,kn:[1,0,0],curl:.95})),foot:[1,1].map(()=>({x:.07,y:0,z:0,p:42,free:true}))};
+ const bas=yb-.075-Math.sqrt((A*.985)**2-(x-(f?.17:.215))**2),top=yb-(f?.118:.125);for(let i=0;i<5;i++){B.pose(P);const e=B.w.L.sh,y=bas+(top-bas)*k,z=-.02-(f?.135:.160)*bo(.15,.95,k);P.hip=[P.hip[0]+y-e.y,P.hip[1]+z-e.z];const c=LJ(B);P.foot=P.foot.map((q,j)=>({...q,x:.055,y:P.hip[0]-(.74-.03*k)*c,z:P.hip[1]-(.40+.05*j)*c+.02*(o.bal||0),kz:1,ky:0,out:.10}))}return P};
+const station=y=>{const g=new T.Group(),x=.68;for(const s of[-1,1])g.add(Bx(.07,y+.02,.07,acier,[s*x,(y+.02)/2,-.02]),Bx(.07,.05,1.1,acier,[s*x,.025,-.02]),Bx(.072,.05,.072,turq,[s*x,y-.10,-.02]),Bx(.05,.62,.05,acier,[s*x,.27,-.25],[.80,0,0]));g.add(Cy(.0155,1.36,molet,[0,y,0],[0,0,R90]));return fondre(g)};
+MOUV.trac={mu:[['dor'],['bic','rho','dar','tra'],['avb','abd']],dur:DT.T*1000,D:DT,tire:1,vue:[36,1.16,5.5,2,0,.80],at(ph,B,tm=0){const t=(ph%1)*DT.T,k=tirage(DT,t);return tracP(k,B,{hx:br(.003,.8,tm,1),dt:br(.35,.9,tm,2),bal:br(1,1.1,tm,0),br:sT(DT,t),eff:eT(DT,t)})},
+ repos(B,tm=0){const P=MOUV.sqc.at(0,B,tm);P.hip=[P.hip[0],P.hip[1]-.06];P.foot=P.foot.map(f=>({...f,z:f.z-.06}));return P},
+ prise(B){const r=this.repos(B),h=this.at(0,B),a=pose(0,B,-.06),q=pointe(B,B.J[Fit3D.bi.toeL].z-B.J[Fit3D.bi.footL].z-.06,34);a.foot=a.foot.map(f=>({...f,x:.10,yaw:8,out:.2,p:34,y:q.y,z:q.z}));a.hand=h.hand;a.hd=-14;a.t=0;a.tp=0;a.arc=0;B.pose(a);const y=h.barre[0]-.075-Math.sqrt((AB(B)*.985)**2-.01);a.hip=[Math.min(q.y+LJ(B)*.998,a.hip[0]+y-B.w.L.sh.y),-.06];const m={...r,hand:devant(B,r,.20,.02,.30)};return[[0,r],[.24,m],[.52,a],[1,h]]},pr:(P,K,B)=>[[station(tracY(B)),()=>{}]]};
 Object.assign(window.Salle??={},{contacts,salle,OBJETS,fondre,ambiance,D,course,effort,souffle,halt});
 })();

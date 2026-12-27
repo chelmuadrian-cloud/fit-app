@@ -8,7 +8,7 @@ import { installee, Installer } from './ecrans/Installer'
 import { Moi } from './ecrans/Moi'
 import { Programme } from './ecrans/Programme'
 import { complete, Question } from './ecrans/Questions'
-import { FinSeance, SeanceEnCours } from './ecrans/Seance'
+import { ChoixMode, FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { useHorsLigne } from './hors-ligne/enregistrer'
 import { reveillerSon } from './sons'
 import { aller, ECRANS, lireAdresse, NOMBRE_QUESTIONS, type Ecran } from './navigation'
@@ -71,7 +71,7 @@ export function App() {
 
   const demarrer = (s: Seance) => {
     void reveillerSon()
-    if (!d.encours) enregistrer({ encours: commencer(s, catalogue(d.perso), d.historique, nouvelId(), Date.now()) }).catch(() => {})
+    if (!d.encours) enregistrer({ encours: commencer(s, catalogue(d.perso), d.historique, nouvelId(), Date.now(), d.preferences) }).catch(() => {})
     aller('seance')
   }
 
@@ -121,7 +121,8 @@ export function App() {
     )
   }
   const ecran: Ecran = 'ecran' in lieu ? lieu.ecran : 'modifier' in lieu || 'questions' in lieu ? 'moi' : 'programme'
-  const depart = <Depart d={d} demarrer={demarrer} />
+  const mode = <ChoixMode p={d.preferences} changer={(preferences) => { enregistrer({ preferences }).catch(() => {}) }} />
+  const depart = <Depart d={d} demarrer={demarrer} mode={mode} />
 
   return (
     <>
@@ -135,7 +136,7 @@ export function App() {
         {probleme && <p role="alert" className="erreur bandeau">{probleme}</p>}
         {ecran === 'salle' && <Salle profil={profil} depart={depart} />}
         {ecran === 'programme' && (
-          <Programme d={d} page={('page' in lieu && lieu.page) || []} changer={changerProgramme} changerPerso={(perso) => enregistrer({ perso })} depart={depart} demarrer={demarrer} />
+          <Programme d={d} page={('page' in lieu && lieu.page) || []} changer={changerProgramme} changerPerso={(perso) => enregistrer({ perso })} depart={depart} demarrer={demarrer} mode={mode} />
         )}
         {ecran === 'progres' && (
           <Bientot titre="Progrès">
@@ -167,7 +168,7 @@ export function App() {
 }
 
 /** Le bouton du quotidien : reprendre la séance ouverte, ou commencer la prochaine. */
-function Depart({ d, demarrer }: { d: Donnees; demarrer: (s: Seance) => void }) {
+function Depart({ d, demarrer, mode }: { d: Donnees; demarrer: (s: Seance) => void; mode: ReactNode }) {
   if (d.encours) {
     return (
       <section className="depart">
@@ -181,6 +182,7 @@ function Depart({ d, demarrer }: { d: Donnees; demarrer: (s: Seance) => void }) 
   return (
     <section className="depart">
       <p className="note">Prochaine séance : {s.nom}, environ {minutes(s, catalogue(d.perso))} min</p>
+      {mode}
       <button className="principal" onClick={() => demarrer(s)}>Commencer</button>
     </section>
   )

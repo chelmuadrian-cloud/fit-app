@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { bipsChrono, bipsRepos } from '../sons'
+import { bipsChrono, bipsRepetitions, bipsRepos } from '../sons'
 import { catalogue } from './exercices'
 import { nouvelleLigne, type Programme } from './programme'
 import {
-  ajouterSerie, changerRepos, commencer, corriger, derniereFois, dureeSeance, faireQuandMeme, faitesEnCours, horloge, lancerChrono, lireSeanceFaite, mettreEnPause, MISE_EN_PLACE,
-  pasFinie, passerExercice, passerRepos, prochaine, remplacer, reposFini, reprendre, seriefinie, terminer, texteDuree, texteSeries, volume, type EnCours, type SeanceFaite,
+  ajouterSerie, automatique, changerRepos, commencer, corriger, derniereFois, dureeSeance, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, lancerChrono, lancerGuide, lirePreferences, lireSeanceFaite, mettreEnPause, MISE_EN_PLACE,
+  pasFinie, passerExercice, passerRepos, poidsSuivant, prochaine, repetitions, remplacer, reposFini, reprendre, seriefinie, terminer, texteDuree, texteSeries, volume, type EnCours, type SeanceFaite,
 } from './seance'
 
 const cat = catalogue()
@@ -26,7 +26,7 @@ describe('déroulement', () => {
     expect([e.phase, e.i, e.finRepos, e.poids]).toEqual(['repos', 0, T + 70_000, 50])
     e = seriefinie(reposFini(e, T + 70_000), [], T + 90_000)
     expect([e.phase, e.i, e.poids]).toEqual(['repos', 1, null])
-    e = seriefinie(passerRepos(e), [], T + 100_000)
+    e = seriefinie(passerRepos(e, T + 95_000), [], T + 100_000)
     // gainage : la fin du repos lance le chronomètre
     e = reposFini(e, T + 160_050)
     expect([e.i, e.phase, e.chrono]).toEqual([2, 'serie', T + 160_000])
@@ -66,7 +66,7 @@ describe('déroulement', () => {
     const x = cat.get('developpe-halteres')!
     e = remplacer(e, nouvelleLigne(x, { objectif: 'muscle', niveau: 'moyen' }), x, [])
     expect(e.lignes.map((l) => [l.exercice, l.series, l.faites.length]).slice(0, 2)).toEqual([['developpe', 1, 1], ['developpe-halteres', 1, 0]])
-    e = seriefinie(passerRepos(e), [], T + 1)
+    e = seriefinie(passerRepos(e, T), [], T + 1)
     expect(e.phase).toBe('bilan')
     e = ajouterSerie(e, [])
     expect([e.phase, e.lignes[e.i].exercice, e.lignes[e.i].series]).toEqual(['serie', 'developpe-halteres', 2])
@@ -89,6 +89,50 @@ describe('déroulement', () => {
     const f = terminer(e, T + 86_400_000)!
     expect(f.fin).toBe(T + 60_000)
     expect(dureeSeance(f)).toBe(60_000)
+  })
+})
+
+describe('mode Guidé', () => {
+  const guide = (x = s) => commencer(x, cat, [], 'g', T, { mode: 'guide', tempo: 3 })
+  it('prépare, compte au rythme des bips et finit au maximum', () => {
+    const e = lancerGuide({ ...guide(), poids: 50 }, T)
+    expect(e.chrono).toBe(T + 8000)
+    expect(finPrevue(e)).toBe(T + 8000 + 36_000)
+    expect(repetitions(e, T)).toBe(0)
+    expect(repetitions(e, T + 8000 + 10_000)).toBe(3)
+    const f = seriefinie(e, [], finPrevue(e)!)
+    expect([f.lignes[0].faites[0].nombre, f.phase]).toEqual([12, 'repos'])
+    // arrêt pendant la 4e répétition : 3 sont notées
+    expect(seriefinie(e, [], T + 18_000).lignes[0].faites[0].nombre).toBe(3)
+  })
+  it('enchaîne après le repos, même passé, et laisse se placer si l’app dormait', () => {
+    const e = seriefinie(lancerGuide(guide(), T), [], T + 44_000)
+    expect(reposFini(e, e.finRepos + 150).chrono).toBe(e.finRepos)
+    expect(reposFini(e, e.finRepos + 60_000).chrono).toBe(e.finRepos + 68_000)
+    const p = passerRepos(e, T + 50_000)
+    expect([p.phase, p.finRepos]).toEqual(['repos', T + 55_000])
+  })
+  it('laisse les distances à la personne', () => {
+    const e = guide({ ...s, exercices: [{ ...ligne('l1', 'course', 1), min: 500, max: 500 }] })
+    expect(automatique(e)).toBe(false)
+    expect(finPrevue({ ...e, chrono: T })).toBeNull()
+    expect(seriefinie(e, [], T + 1).lignes[0].faites[0].nombre).toBe(500)
+  })
+  it('note le poids oublié sur la série faite', () => {
+    const e = poidsSuivant(seriefinie(lancerGuide(guide(), T), [], T + 44_000), 40)
+    expect([e.poids, e.lignes[0].faites[0].poids]).toEqual([40, 40])
+    expect(poidsSuivant(e, 45).lignes[0].faites[0].poids).toBe(40)
+  })
+  it('s’interrompt sans compter ce qui n’a pas été fait', () => {
+    const e = interrompre(lancerGuide(guide(), T), T + 90_000)
+    expect([e.chrono, e.pause, faitesEnCours(e)]).toEqual([null, T + 90_000, 0])
+  })
+  it('garde des préférences valables', () => {
+    expect(lirePreferences(undefined)).toEqual({ mode: 'libre', tempo: 3 })
+    expect(lirePreferences({ mode: 'guide', tempo: 99 })).toEqual({ mode: 'guide', tempo: 3 })
+  })
+  it('place les bips au départ, à la poussée et à la fin', () => {
+    expect(bipsRepetitions(0, 2, 3).map((b) => [Number(b.dans.toFixed(2)), b.note])).toEqual([[0, 1320], [1.65, 990], [3, 440], [4.65, 990], [6, 660]])
   })
 })
 

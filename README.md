@@ -19,3 +19,4 @@ npm run build    # version à publier, dans dist/
 
 Le suivi du projet est dans [docs/SUIVI.md](docs/SUIVI.md).
 Polices : Instrument Sans et DM Sans (licence SIL OFL).
+La salle en 3D est dans `public/3d` : three.js r128 (licence MIT), corps, cheveux et accessoires MakeHuman (CC0), scène et mouvements faits pour fit-app.

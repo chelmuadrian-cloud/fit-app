@@ -56,3 +56,13 @@ export const bipsRepos = (reste: number): Bip[] => [{ dans: reste - 10, note: 66
 /** Exercice en secondes : départ, minimum atteint, maximum atteint. */
 export const bipsChrono = (depart: number, min: number, max: number): Bip[] =>
   [...decompte(depart), ...(min < max ? [{ dans: depart + min, note: 990, duree: 0.16 }] : []), { dans: depart + max, note: 660, duree: 0.7 }].filter((b) => b.dans >= 0)
+/** Mode Guidé : une note au départ de chaque répétition, une plus haute pour pousser, une longue à la fin. */
+export const bipsRepetitions = (depart: number, nombre: number, tempo: number): Bip[] =>
+  [
+    ...decompte(depart),
+    ...Array.from({ length: nombre }, (_, k) => [
+      ...(k ? [{ dans: depart + k * tempo, note: 440, duree: 0.16 }] : []),
+      { dans: depart + (k + 0.55) * tempo, note: 990, duree: 0.16 },
+    ]).flat(),
+    { dans: depart + nombre * tempo, note: 660, duree: 0.7 },
+  ].filter((b) => b.dans >= 0)

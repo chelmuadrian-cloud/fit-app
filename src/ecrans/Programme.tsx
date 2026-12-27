@@ -15,6 +15,7 @@ type Props = {
   changer: (p: Prog, annulable?: string) => void
   changerPerso: (l: Perso[]) => Promise<void>
   depart: ReactNode
+  mode: ReactNode
   demarrer: (s: Seance) => void
 }
 type Contexte = Props & { profil: Profil; prog: Prog; cat: Catalogue }
@@ -130,7 +131,7 @@ function Accueil({ prog, cat, profil, changer, depart }: Contexte) {
   )
 }
 
-function UneSeance({ prog, cat, seance: s, changer, d, demarrer }: Contexte & { seance: Seance }) {
+function UneSeance({ prog, cat, seance: s, changer, d, demarrer, mode }: Contexte & { seance: Seance }) {
   const [nom, setNom] = useState(s.nom)
   const [range, setRange] = useState(false)
   const n = s.exercices.length
@@ -163,7 +164,7 @@ function UneSeance({ prog, cat, seance: s, changer, d, demarrer }: Contexte & { 
           )
         })}
       </ul>
-      {n > 0 && !d.encours && <button className="principal" onClick={() => demarrer(s)}>Commencer cette séance</button>}
+      {n > 0 && !d.encours && <section className="depart">{mode}<button className="principal" onClick={() => demarrer(s)}>Commencer cette séance</button></section>}
       {n < LIMITES.exercices && <button className={n > 0 ? 'secondaire' : 'principal'} onClick={() => aller(`programme/ajouter/${s.id}`)}>Ajouter un exercice</button>}
       <button className="secondaire" onClick={() => {
         changer({ ...prog, seances: prog.seances.filter((x) => x.id !== s.id) }, `« ${s.nom} » supprimée.`)

@@ -170,11 +170,11 @@ export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
 }
 
 /* ---- Textes ---- */
-export const texteRepos = (s: number) => (s === 0 ? 'aucun' : s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ''}`)
+export const texteRepos = (s: number) => (s === 0 ? 'aucun' : s < 60 ? `${s}\u00a0s` : `${Math.floor(s / 60)}\u00a0min${s % 60 ? `\u00a0${s % 60}` : ''}`)
 /** 45 s, 3 min, 500 m, 12 */
 export const texteQuantite = (min: number, max: number, u: Exercice['unite']): string => {
   const enMin = u === 's' && min >= 60 && min % 60 === 0 && max % 60 === 0
   const [a, b] = enMin ? [min / 60, max / 60] : [min, max]
-  return (a === b ? `${a}` : `${a} à ${b}`) + (enMin ? ' min' : u === 'rep' ? '' : ` ${u}`)
+  return (a === b ? `${a}` : `${a} à ${b}`) + (enMin ? '\u00a0min' : u === 'rep' ? '' : `\u00a0${u}`)
 }
-export const texteLigne = (l: Ligne, e: Exercice) => `${l.series} × ${texteQuantite(l.min, l.max, e.unite)}, repos ${texteRepos(l.repos)}`
+export const texteLigne = (l: Ligne, e: Exercice) => `${l.series}\u00a0×\u00a0${texteQuantite(l.min, l.max, e.unite)}, repos\u00a0${texteRepos(l.repos)}`

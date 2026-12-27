@@ -125,7 +125,7 @@ export function App() {
         {ecran === 'progres' && (
           <Bientot titre="Progrès">Tes charges, tes répétitions et tes records apparaîtront ici après ta première séance.</Bientot>
         )}
-        {ecran === 'moi' && <Moi d={d} pret={pret} enregistrer={enregistrer} />}
+        {ecran === 'moi' && <Moi d={d} pret={pret} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} />}
       </main>
       {annulable && (
         <div className="annuler" role="status">

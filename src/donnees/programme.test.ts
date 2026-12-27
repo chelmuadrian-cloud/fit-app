@@ -4,6 +4,8 @@ import { DUREES, JOURS, MATERIEL, NIVEAUX, OBJECTIFS, type Profil } from './prof
 import { changerLigne, creerProgramme, deplacer, duree, enleverLigne, equivalents, lireProgramme, musclesOublies, nouvelleLigne, texteLigne, texteRepos, toutRegler } from './programme'
 
 const cat = catalogue()
+/** les espaces insécables évitent une coupure de ligne entre un nombre et son unité */
+const normal = (x: string) => x.replaceAll('\u00a0', ' ')
 const base: Profil = { objectif: 'muscle', niveau: 'moyen', lieu: 'salle', materiel: [], jours: 3, duree: 60, personnage: 'homme', but: null }
 const noms = (p: Partial<Profil>) => creerProgramme({ ...base, ...p }, cat).seances.map((s) => s.nom)
 
@@ -89,8 +91,8 @@ describe('catalogue', () => {
     expect(depuisPerso({ id: 'perso-1', nom: 'X', muscle: 'dos', materiel: 'elastiques', unite: 's' })).toMatchObject({ charge: false, unite: 's' })
   })
   it('écrit les réglages clairement', () => {
-    expect(texteLigne({ id: 'a', exercice: 'velo', series: 3, min: 180, max: 300, repos: 90 }, cat.get('velo')!)).toBe('3 × 3 à 5 min, repos 1 min 30')
-    expect(texteLigne({ id: 'a', exercice: 'gainage', series: 2, min: 30, max: 45, repos: 45 }, cat.get('gainage')!)).toBe('2 × 30 à 45 s, repos 45 s')
-    expect(texteRepos(120)).toBe('2 min')
+    expect(normal(texteLigne({ id: 'a', exercice: 'velo', series: 3, min: 180, max: 300, repos: 90 }, cat.get('velo')!))).toBe('3 × 3 à 5 min, repos 1 min 30')
+    expect(normal(texteLigne({ id: 'a', exercice: 'gainage', series: 2, min: 30, max: 45, repos: 45 }, cat.get('gainage')!))).toBe('2 × 30 à 45 s, repos 45 s')
+    expect(normal(texteRepos(120))).toBe('2 min')
   })
 })

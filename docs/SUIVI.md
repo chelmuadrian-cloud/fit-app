@@ -1,14 +1,14 @@
 # Suivi de fit-app
 
 ## Où on en est
-Étapes 1 et 2 en ligne. Étape 3 prête à essayer (27 décembre 2026) : le programme proposé et modifiable.
+Étapes 1 à 3 en ligne (27 décembre 2026). L’étape 3 est à essayer.
 
 ## Étapes
 | N° | Contenu | État |
 | --- | --- | --- |
 | 1 | Socle : 4 écrans, installation, hors ligne, publication | en ligne |
 | 2 | Les 5 questions (objectif, niveau, lieu et matériel, jours, durée) et la sauvegarde JSON | en ligne |
-| 3 | Exercices et programme : proposition prête, puis tout est modifiable | à tester |
+| 3 | Exercices et programme : proposition prête, puis tout est modifiable | en ligne |
 | 4 | Séance en mode Libre : poids, répétitions, repos, bips | à faire |
 | 5 | Séance en mode Guidé avec le personnage 3D | à faire |
 | 6 | Historique modifiable et progrès (charge, volume, records) | à faire |
@@ -43,7 +43,7 @@ En parallèle : les exercices 3D, un par un, au niveau de l'essai du squat (pomp
 ## Journal
 - 27 décembre 2026 : parcours utilisateur et rendu 3D validés, lancement du développement, étape 1.
 
-- 27 décembre 2026 : étapes 1 et 2 en ligne, étape 3 construite.
+- 27 décembre 2026 : étapes 1 à 3 en ligne.
 
 ## Idées
 - Image de sa salle à partager avec ses amis.

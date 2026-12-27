@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { chargerProfil, enregistrerProfil } from './donnees/base'
+import { charger, enregistrer as garder, type Donnees } from './donnees/base'
+import { catalogue } from './donnees/exercices'
 import { lireProfil, type Brouillon, type Profil } from './donnees/profil'
+import { creerProgramme, type Programme as Prog } from './donnees/programme'
 import { installee, Installer } from './ecrans/Installer'
 import { Moi } from './ecrans/Moi'
+import { Programme } from './ecrans/Programme'
 import { complete, Question } from './ecrans/Questions'
 import { useHorsLigne } from './hors-ligne/enregistrer'
-import { ECRANS, lireAdresse, NOMBRE_QUESTIONS, type Ecran } from './navigation'
+import { aller, ECRANS, lireAdresse, NOMBRE_QUESTIONS, type Ecran } from './navigation'
 
 const BASE = import.meta.env.BASE_URL
 const TRAITS: Record<Ecran, string> = {
@@ -17,7 +20,8 @@ const TRAITS: Record<Ecran, string> = {
 
 export function App() {
   const [lieu, setLieu] = useState(() => lireAdresse(location.hash))
-  const [profil, setProfil] = useState<Profil | null | undefined>(undefined)
+  const [d, setD] = useState<Donnees | undefined>(undefined)
+  const [annulable, setAnnulable] = useState<{ texte: string; avant: Prog } | null>(null)
   const [probleme, setProbleme] = useState('')
   const brouillon = useRef<Brouillon>({})
   const { pret, nouvelle } = useHorsLigne()
@@ -26,7 +30,7 @@ export function App() {
   useEffect(() => {
     const suivre = () => setLieu(lireAdresse(location.hash))
     addEventListener('hashchange', suivre)
-    chargerProfil().then(setProfil, () => setProbleme('Impossible de lire tes données sur ce téléphone. Ferme l’app et rouvre-la. Rien n’a été effacé.'))
+    charger().then(setD, () => setProbleme('Impossible de lire tes données sur ce téléphone. Ferme l’app et rouvre-la. Rien n’a été effacé.'))
     return () => removeEventListener('hashchange', suivre)
   }, [])
   useEffect(() => {
@@ -34,21 +38,33 @@ export function App() {
     page.current?.scrollTo(0, 0)
   }, [lieu])
 
-  const enregistrer = useCallback(async (p: Profil) => {
+  const enregistrer = useCallback(async (x: Partial<Donnees>) => {
+    // l'écran change tout de suite ; si l'écriture échoue, on le dit et on relit ce qui est vraiment gardé
+    setD((a) => a && { ...a, ...x })
     try {
-      await enregistrerProfil(p)
-      setProfil(p)
+      await garder(x)
       setProbleme('')
       // demande au téléphone de ne pas effacer les données quand il manque de place
       void navigator.storage?.persist?.()
     } catch (e) {
       setProbleme('L’enregistrement n’a pas marché. Vérifie qu’il reste de la place sur ton téléphone, puis réessaie.')
+      await charger().then(setD, () => {})
       throw e
     }
   }, [])
+  useEffect(() => {
+    if (!annulable) return
+    const t = setTimeout(() => setAnnulable(null), 8000)
+    return () => clearTimeout(t)
+  }, [annulable])
 
-  if (probleme && profil === undefined) return <main className="contenu"><h1>fit-app</h1><p role="alert" className="erreur">{probleme}</p></main>
-  if (profil === undefined) return null
+  if (probleme && !d) return <main className="contenu"><h1>fit-app</h1><p role="alert" className="erreur">{probleme}</p></main>
+  if (!d) return null
+  const profil = d.profil
+  const changerProgramme = (programme: Prog, texte?: string) => {
+    setAnnulable(texte && d.programme ? { texte, avant: d.programme } : null)
+    enregistrer({ programme }).catch(() => {})
+  }
 
   if ('questions' in lieu && !profil) {
     // après un rechargement, on reprend à la première question sans réponse
@@ -66,7 +82,7 @@ export function App() {
             brouillon.current = b
             if (n < NOMBRE_QUESTIONS) return aller(`questions/${n + 1}`)
             const p = lireProfil({ but: null, ...b })
-            if (p) await enregistrer(p).then(() => aller('programme'), () => {})
+            if (p) await enregistrer({ profil: p, programme: d.programme ?? creerProgramme(p, catalogue(d.perso)) }).then(() => aller('programme'), () => {})
           }}
         />
       </>
@@ -84,7 +100,7 @@ export function App() {
           surRetour={() => aller('moi')}
           surSuite={async (b) => {
             const p = lireProfil(b)
-            if (p) await enregistrer(p).then(() => aller('moi'), () => {})
+            if (p) await enregistrer({ profil: p }).then(() => aller('moi'), () => {})
           }}
         />
       </>
@@ -103,21 +119,20 @@ export function App() {
       <main ref={page}>
         {probleme && <p role="alert" className="erreur bandeau">{probleme}</p>}
         {ecran === 'salle' && <Salle profil={profil} />}
-        {ecran === 'programme' &&
-          (profil ? (
-            <Bientot titre="Programme">Ton profil est enregistré. La prochaine version de l’app créera ton programme avec tes réponses.</Bientot>
-          ) : (
-            <div className="contenu">
-              <h1>Programme</h1>
-              <p className="intro">Réponds à 5 questions. Tu pourras tout changer ensuite.</p>
-              <a className="principal" href="#/questions/1">Commencer</a>
-            </div>
-          ))}
+        {ecran === 'programme' && (
+          <Programme d={d} page={('page' in lieu && lieu.page) || []} changer={changerProgramme} changerPerso={(perso) => enregistrer({ perso })} />
+        )}
         {ecran === 'progres' && (
           <Bientot titre="Progrès">Tes charges, tes répétitions et tes records apparaîtront ici après ta première séance.</Bientot>
         )}
-        {ecran === 'moi' && <Moi profil={profil} pret={pret} enregistrer={enregistrer} />}
+        {ecran === 'moi' && <Moi d={d} pret={pret} enregistrer={enregistrer} />}
       </main>
+      {annulable && (
+        <div className="annuler" role="status">
+          <span>{annulable.texte}</span>
+          <button onClick={() => { enregistrer({ programme: annulable.avant }).catch(() => {}); setAnnulable(null) }}>Annuler</button>
+        </div>
+      )}
       <nav aria-label="Menu">
         {ECRANS.map((e) => (
           <a key={e.id} href={`#/${e.id}`} aria-current={e.id === ecran ? 'page' : undefined}>
@@ -132,10 +147,6 @@ export function App() {
   )
 }
 
-const aller = (ou: string) => {
-  location.hash = `#/${ou}`
-}
-
 function Salle({ profil }: { profil: Profil | null }) {
   return (
     <>
@@ -145,7 +156,7 @@ function Salle({ profil }: { profil: Profil | null }) {
       <div className="contenu">
         <p className="intro">Ta salle est vide. Elle se remplira avec tes séances.</p>
         {!installee() && <Installer />}
-        {!profil && <a className="principal" href="#/questions/1">Commencer</a>}
+        {profil ? <a className="principal" href="#/programme">Voir mon programme</a> : <a className="principal" href="#/questions/1">Commencer</a>}
       </div>
     </>
   )

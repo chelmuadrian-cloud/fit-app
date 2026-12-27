@@ -1,23 +1,38 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { chargerProfil, enregistrerProfil, MIGRATIONS, ouvrir } from './base'
+import { charger, enregistrer, MIGRATIONS, ouvrir, VIDE, type Donnees } from './base'
+import { catalogue, type Perso } from './exercices'
 import { lireBut, lireProfil, texteBut, type Profil } from './profil'
+import { creerProgramme } from './programme'
 import { creerSauvegarde, lireSauvegarde, nomFichier } from './sauvegarde'
 
-const exemple: Profil = {
+const profil: Profil = {
   objectif: 'muscle', niveau: 'debutant', lieu: 'maison', materiel: ['halteres', 'banc'], jours: 3, duree: 45,
   personnage: 'femme', but: { quoi: 'tractions', valeur: 10 },
 }
+const perso: Perso[] = [{ id: 'perso-a1', nom: 'Mon exercice', muscle: 'dos', materiel: 'corps', unite: 'rep' }]
+const programme = creerProgramme(profil, catalogue(perso))
+programme.seances[0].exercices[0].exercice = 'perso-a1'
+const complet: Donnees = { profil, programme, perso }
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
 })
+const ecrireBrut = async (cle: string, valeur: unknown) => {
+  const base = await ouvrir()
+  await new Promise<void>((ok) => {
+    const t = base.transaction('reglages', 'readwrite')
+    t.objectStore('reglages').put(valeur, cle)
+    t.oncomplete = () => ok()
+  })
+  base.close()
+}
 
 describe('profil', () => {
   it('accepte un profil complet et refuse une réponse inconnue ou manquante', () => {
-    expect(lireProfil(exemple)).toEqual(exemple)
-    expect(lireProfil({ ...exemple, but: null })?.but).toBeNull()
-    for (const faux of [null, 'x', {}, { ...exemple, objectif: 'toString' }, { ...exemple, jours: 7 }, { ...exemple, materiel: ['velo'] }, { ...exemple, but: { quoi: 'squat', valeur: -1 } }]) {
+    expect(lireProfil(profil)).toEqual(profil)
+    expect(lireProfil({ ...profil, but: null })?.but).toBeNull()
+    for (const faux of [null, 'x', {}, { ...profil, objectif: 'toString' }, { ...profil, jours: 7 }, { ...profil, materiel: ['velo'] }, { ...profil, but: { quoi: 'squat', valeur: -1 } }]) {
       expect(lireProfil(faux)).toBeNull()
     }
   })
@@ -30,42 +45,56 @@ describe('profil', () => {
 })
 
 describe('stockage', () => {
-  it('garde le profil et le retrouve', async () => {
-    expect(await chargerProfil()).toBeNull()
-    await enregistrerProfil(exemple)
-    await enregistrerProfil({ ...exemple, jours: 4 })
-    expect(await chargerProfil()).toEqual({ ...exemple, jours: 4 })
+  it('garde tout et le retrouve', async () => {
+    expect(await charger()).toEqual(VIDE)
+    await enregistrer(complet)
+    await enregistrer({ profil: { ...profil, jours: 4 } })
+    expect(await charger()).toEqual({ ...complet, profil: { ...profil, jours: 4 } })
+  })
+  it('retrouve le profil de la version 0.2, sans programme', async () => {
+    await ecrireBrut('profil', profil)
+    expect(await charger()).toEqual({ profil, programme: null, perso: [] })
+  })
+  it('garde le dernier de plusieurs changements très rapides', async () => {
+    await Promise.all([2, 3, 4, 5, 6].map((j) => enregistrer({ profil: { ...profil, jours: j as Profil['jours'] } })))
+    expect((await charger()).profil?.jours).toBe(6)
   })
   it('conserve les données quand une version suivante fait évoluer la base', async () => {
-    await enregistrerProfil(exemple)
+    await enregistrer(complet)
     const base = await ouvrir([...MIGRATIONS, (b) => void b.createObjectStore('essai')])
     expect([...base.objectStoreNames].sort()).toEqual(['essai', 'reglages'])
     const lu = await new Promise((ok) => {
-      const r = base.transaction('reglages').objectStore('reglages').get('profil')
+      const r = base.transaction('reglages').objectStore('reglages').get('programme')
       r.onsuccess = () => ok(r.result)
     })
     base.close()
-    expect(lu).toEqual(exemple)
+    expect(lu).toEqual(programme)
   })
-  it('signale un profil illisible au lieu de l’effacer', async () => {
-    await enregistrerProfil({ ...exemple, jours: 9 } as unknown as Profil)
-    await expect(chargerProfil()).rejects.toThrow()
+  it('signale des données illisibles au lieu de les effacer', async () => {
+    await ecrireBrut('programme', { base: '', seances: [{ id: 'a', nom: 'X', exercices: [{ id: 'b', exercice: 'inconnu', series: 3, min: 8, max: 12, repos: 60 }] }] })
+    await expect(charger()).rejects.toThrow()
   })
 })
 
 describe('sauvegarde', () => {
   it('se relit à l’identique', () => {
-    const s = creerSauvegarde(exemple, new Date('2026-12-27T18:00:00Z'))
+    const s = creerSauvegarde(complet, new Date('2026-12-27T18:00:00Z'))
     expect(lireSauvegarde(JSON.stringify(s))).toEqual({ sauvegarde: s })
     expect(nomFichier(new Date(2026, 0, 5))).toBe('fit-app-sauvegarde-2026-01-05.json')
   })
+  it('relit une sauvegarde de la version 0.2 (format 1)', () => {
+    const r = lireSauvegarde(JSON.stringify({ app: 'fit-app', format: 1, creeLe: '2026-12-27T18:00:00.000Z', profil }))
+    expect(r).toMatchObject({ sauvegarde: { profil, programme: null, perso: [] } })
+  })
   it('refuse les autres fichiers avec un message clair', () => {
-    const s = creerSauvegarde(exemple)
+    const s = creerSauvegarde(complet)
     const erreur = (x: unknown) => (lireSauvegarde(typeof x === 'string' ? x : JSON.stringify(x)) as { erreur: string }).erreur
     expect(erreur('pas du json')).toMatch(/pas une sauvegarde/)
     expect(erreur({ app: 'autre' })).toMatch(/pas une sauvegarde/)
     expect(erreur('null')).toMatch(/pas une sauvegarde/)
     expect(erreur({ ...s, format: 99 })).toMatch(/plus récente/)
-    expect(erreur({ ...s, profil: { ...exemple, niveau: 'x' } })).toMatch(/abîmée/)
+    expect(erreur({ ...s, profil: { ...profil, niveau: 'x' } })).toMatch(/abîmée/)
+    // un exercice à soi manque : le programme ne serait plus lisible
+    expect(erreur({ ...s, perso: [] })).toMatch(/abîmée/)
   })
 })

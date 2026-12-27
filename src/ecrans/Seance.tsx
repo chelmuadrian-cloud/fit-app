@@ -13,7 +13,7 @@ import { Salle3D } from './Salle3D'
 import { bipsChrono, bipsRepetitions, bipsRepos, programmer, reveillerSon, taire } from '../sons'
 
 type Props = { e: EnCours; d: Donnees; enregistrer: (x: Ecriture) => Promise<void>; probleme: string }
-const UNITES = { rep: 'répétitions', s: 'secondes', m: 'mètres' }
+export const UNITES = { rep: 'répétitions', s: 'secondes', m: 'mètres' }
 
 /** Garde l'écran allumé tant que la séance est affichée. */
 function useEcranAllume(actif: boolean) {
@@ -36,7 +36,7 @@ function useEcranAllume(actif: boolean) {
 }
 
 /** Un nombre qu'on change avec − et +, ou qu'on écrit en le touchant. */
-function Nombre({ nom, unite, valeur, pas, max, vide, changer }: { nom: string; unite: string; valeur: number | null; pas: number; max: number; vide?: boolean; changer: (n: number | null) => void }) {
+export function Nombre({ nom, unite, valeur, pas, max, vide, changer }: { nom: string; unite: string; valeur: number | null; pas: number; max: number; vide?: boolean; changer: (n: number | null) => void }) {
   const [texte, setTexte] = useState<string | null>(null)
   const poser = (x: number) => changer(Math.round(Math.max(vide ? 0 : 1, Math.min(max, x)) * 100) / 100)
   const valider = () => {
@@ -62,11 +62,11 @@ function Nombre({ nom, unite, valeur, pas, max, vide, changer }: { nom: string; 
 }
 
 const choisirPoids = (x: EnCours) => x.lignes[x.i].charge && x.poids === null && x.lignes[x.i].faites.length === 0
-const pasPoids = (x?: Exercice) => {
+export const pasPoids = (x?: Exercice) => {
   const m = x?.maison?.[0]?.[0]
   return m === 'halteres' ? 1 : m === 'kettlebell' ? 2 : 2.5
 }
-const pasNombre = (u: Exercice['unite'], n: number) => (u === 'rep' ? 1 : u === 's' ? 5 : n >= 200 ? 50 : 5)
+export const pasNombre = (u: Exercice['unite'], n: number) => (u === 'rep' ? 1 : u === 's' ? 5 : n >= 200 ? 50 : 5)
 
 export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
   const cat = catalogue(d.perso)
@@ -400,6 +400,16 @@ export function ChoixMode({ p, changer }: { p: Preferences; changer: (p: Prefere
 
 const RESSENTIS: Record<Ressenti, string> = { facile: 'Facile', juste: 'Juste', dur: 'Dur' }
 
+export function Ressentis({ f, changer }: { f: SeanceFaite; changer: (f: SeanceFaite) => void }) {
+  return (
+    <div className="puces" role="radiogroup" aria-labelledby="ressenti">
+      {(Object.keys(RESSENTIS) as Ressenti[]).map((r) => (
+        <button key={r} role="radio" aria-checked={f.ressenti === r} aria-pressed={f.ressenti === r} onClick={() => changer({ ...f, ressenti: r })}>{RESSENTIS[r]}</button>
+      ))}
+    </div>
+  )
+}
+
 export function FinSeance({ f, enregistrer }: { f: SeanceFaite; enregistrer: (x: Ecriture) => Promise<void> }) {
   const v = volume(f)
   return (
@@ -409,11 +419,7 @@ export function FinSeance({ f, enregistrer }: { f: SeanceFaite; enregistrer: (x:
         <p className="intro">{f.nom}</p>
         <section className="bloc">
           <h2 id="ressenti">C’était comment ?</h2>
-          <div className="puces" role="radiogroup" aria-labelledby="ressenti">
-            {(Object.keys(RESSENTIS) as Ressenti[]).map((r) => (
-              <button key={r} role="radio" aria-checked={f.ressenti === r} aria-pressed={f.ressenti === r} onClick={() => { enregistrer({ seances: [{ ...f, ressenti: r }] }).catch(() => {}) }}>{RESSENTIS[r]}</button>
-            ))}
-          </div>
+          <Ressentis f={f} changer={(x) => { enregistrer({ seances: [x] }).catch(() => {}) }} />
         </section>
         <section className="carte">
           <dl>

@@ -1,7 +1,7 @@
 # Suivi de fit-app
 
 ## Où on en est
-Étapes 1 à 4 en ligne. Étape 5 prête à essayer (27 décembre 2026) : le mode Guidé et le personnage 3D.
+Étapes 1 à 5 en ligne. Étape 6 prête à essayer (27 décembre 2026) : historique, courbes, records et but.
 
 ## Étapes
 | N° | Contenu | État |
@@ -10,8 +10,8 @@
 | 2 | Les 5 questions (objectif, niveau, lieu et matériel, jours, durée) et la sauvegarde JSON | en ligne |
 | 3 | Exercices et programme : proposition prête, puis tout est modifiable | en ligne |
 | 4 | Séance en mode Libre : poids, répétitions, repos, bips | en ligne |
-| 5 | Séance en mode Guidé avec le personnage 3D | à tester |
-| 6 | Historique modifiable et progrès (charge, volume, records) | à faire |
+| 5 | Séance en mode Guidé avec le personnage 3D | en ligne |
+| 6 | Historique modifiable et progrès (charge, volume, records) | à tester |
 | 7 | Progression : charge proposée, reprise après une absence, bilan de la semaine 8 | à faire |
 | 8 | Salle : points, étoiles, boutique | à faire |
 | 9 | Mur des champions | à faire |
@@ -42,6 +42,9 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Mode Guidé : 8 s de préparation, un bip par répétition (3 s, réglable de 2 à 5 s), jusqu'au maximum prévu, puis le repos et la suite. Toucher l'écran arrête la série et note les répétitions terminées. Une distance (course) se termine toujours en touchant l'écran.
 - Guidé : à la première série avec poids, l'app attend qu'on choisisse le poids. Si on quitte l'app pendant une série, elle se met en pause et la série recommence.
 - three.js accepté le 27 décembre 2026.
+- Progrès : la liste des séances et un suivi par exercice. Chaque série se corrige ou s'enlève, une séance se supprime ; « Annuler » reste 8 secondes.
+- Courbes : poids le plus lourd, volume et force estimée ; sans poids, meilleure série et total. Force estimée = poids × (1 + répétitions ÷ 30), et le poids lui-même pour une seule répétition.
+- But précis : la meilleure série faite (tractions, pompes, gainage) ou le poids le plus lourd soulevé (squat, développé couché, soulevé de terre).
 - Volume = poids noté × répétitions. Durée : une absence de plus de 15 minutes ne compte que 15 minutes.
 - Restaurer une sauvegarde remplace le profil et le programme, mais ajoute les séances sans en effacer.
 - Base de données version 2 : fiches « seances ». Sauvegarde format 3.
@@ -55,7 +58,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 ## Journal
 - 27 décembre 2026 : parcours utilisateur et rendu 3D validés, lancement du développement, étape 1.
 
-- 27 décembre 2026 : étapes 1 à 4 en ligne, étape 5 construite.
+- 27 décembre 2026 : étapes 1 à 5 en ligne, étape 6 construite.
 
 ## Idées
 - Image de sa salle à partager avec ses amis.

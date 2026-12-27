@@ -75,6 +75,9 @@ describe('stockage', () => {
     await enregistrer({ seances: [{ ...faite('a', 1000), ressenti: 'dur' }] })
     const d = await charger()
     expect(d.historique.map((f) => [f.id, f.ressenti])).toEqual([['a', 'dur'], ['b', null]])
+    await enregistrer({ supprimer: ['b'] })
+    expect((await charger()).historique.map((f) => f.id)).toEqual(['a'])
+    expect(appliquer({ ...VIDE, historique: d.historique }, { supprimer: ['a'] }).historique.map((f) => f.id)).toEqual(['b'])
     expect(appliquer({ ...VIDE, historique: [faite('a', 1000)] }, { seances: [faite('b', 5000)] }).historique).toHaveLength(2)
   })
   it('garde le dernier de plusieurs changements très rapides', async () => {

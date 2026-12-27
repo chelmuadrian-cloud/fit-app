@@ -1,15 +1,18 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
-import { lireEcran } from './ecrans'
 import { cachesPerimes, ecrireServiceWorker } from './hors-ligne/modele'
+import { lireAdresse } from './navigation'
 import { ETAPES_INSTALLATION, quelTelephone } from './telephone'
 
 describe('navigation', () => {
   it('ouvre l’écran demandé, sinon Ma salle', () => {
-    expect(lireEcran('#/progres')).toBe('progres')
-    expect(lireEcran('')).toBe('salle')
-    expect(lireEcran('#/inconnu')).toBe('salle')
+    expect(lireAdresse('#/progres')).toEqual({ ecran: 'progres' })
+    expect(lireAdresse('')).toEqual({ ecran: 'salle' })
+    expect(lireAdresse('#/inconnu')).toEqual({ ecran: 'salle' })
+    expect(lireAdresse('#/questions/6')).toEqual({ questions: 6 })
+    expect(lireAdresse('#/questions/7')).toEqual({ ecran: 'salle' })
+    expect(lireAdresse('#/modifier/2')).toEqual({ modifier: 2 })
   })
 })
 

@@ -1,0 +1,80 @@
+export const OBJECTIFS = {
+  muscle: { nom: 'Muscle', aide: 'Prendre du volume' },
+  force: { nom: 'Force', aide: 'Soulever plus lourd' },
+  forme: { nom: 'Forme', aide: 'Bouger et se sentir bien' },
+  hyrox: { nom: 'Hyrox', aide: 'Préparer la course et les ateliers' },
+} as const
+export const NIVEAUX = {
+  debutant: { nom: 'Je débute', aide: 'Ou je reprends après une longue pause' },
+  moyen: { nom: 'Moins de 2 ans', aide: 'Je connais les mouvements de base' },
+  avance: { nom: 'Plus de 2 ans', aide: 'Je m’entraîne régulièrement' },
+} as const
+export const LIEUX = {
+  salle: { nom: 'En salle', aide: 'Barres, haltères et machines' },
+  maison: { nom: 'À la maison', aide: 'Avec le matériel que tu as' },
+} as const
+export const MATERIEL = {
+  halteres: 'Haltères',
+  barre: 'Barre et disques',
+  banc: 'Banc',
+  traction: 'Barre de traction',
+  elastiques: 'Élastiques',
+  kettlebell: 'Kettlebell',
+} as const
+export const PERSONNAGES = { femme: 'Femme', homme: 'Homme' } as const
+export const JOURS = [2, 3, 4, 5, 6] as const
+export const DUREES = [30, 45, 60, 75] as const
+export const BUTS = {
+  tractions: { nom: 'Tractions', unite: 'répétitions', max: 100 },
+  pompes: { nom: 'Pompes', unite: 'répétitions', max: 300 },
+  gainage: { nom: 'Gainage', unite: 'secondes', max: 3600 },
+  squat: { nom: 'Squat', unite: 'kg', max: 500 },
+  developpe: { nom: 'Développé couché', unite: 'kg', max: 400 },
+  souleve: { nom: 'Soulevé de terre', unite: 'kg', max: 500 },
+} as const
+
+export type But = { quoi: keyof typeof BUTS; valeur: number }
+export type Profil = {
+  objectif: keyof typeof OBJECTIFS
+  niveau: keyof typeof NIVEAUX
+  lieu: keyof typeof LIEUX
+  /** Utile seulement à la maison ; gardé si on passe en salle, pour ne pas le ressaisir. */
+  materiel: (keyof typeof MATERIEL)[]
+  jours: (typeof JOURS)[number]
+  duree: (typeof DUREES)[number]
+  personnage: keyof typeof PERSONNAGES
+  but: But | null
+}
+export type Brouillon = Partial<Profil>
+
+const cle = <T extends object>(o: T, x: unknown): x is keyof T => typeof x === 'string' && Object.hasOwn(o, x)
+const parmi = <T>(l: readonly T[], x: unknown): x is T => l.includes(x as T)
+
+export function lireBut(quoi: unknown, valeur: unknown): But | null {
+  if (!cle(BUTS, quoi) || typeof valeur !== 'number') return null
+  return Number.isFinite(valeur) && valeur > 0 && valeur <= BUTS[quoi].max ? { quoi, valeur } : null
+}
+
+/** Relit un profil venu du stockage ou d'un fichier. Rend null si une réponse manque ou n'existe pas. */
+export function lireProfil(x: unknown): Profil | null {
+  if (!x || typeof x !== 'object') return null
+  const p = x as Record<string, unknown>
+  if (!cle(OBJECTIFS, p.objectif) || !cle(NIVEAUX, p.niveau) || !cle(LIEUX, p.lieu) || !cle(PERSONNAGES, p.personnage)) return null
+  if (!parmi(JOURS, p.jours) || !parmi(DUREES, p.duree) || !Array.isArray(p.materiel)) return null
+  const materiel = p.materiel
+  if (!materiel.every((m) => cle(MATERIEL, m))) return null
+  let but: But | null = null
+  if (p.but != null) {
+    const b = p.but as Record<string, unknown>
+    but = lireBut(b.quoi, b.valeur)
+    if (!but) return null
+  }
+  return {
+    objectif: p.objectif, niveau: p.niveau, lieu: p.lieu, jours: p.jours, duree: p.duree, personnage: p.personnage, but,
+    materiel: (Object.keys(MATERIEL) as Profil['materiel']).filter((m) => materiel.includes(m)),
+  }
+}
+
+export const texteMateriel = (p: Pick<Profil, 'materiel'>) =>
+  p.materiel.length ? p.materiel.map((m) => MATERIEL[m]).join(', ') : 'Sans matériel'
+export const texteBut = (b: But | null) => (b ? `${BUTS[b.quoi].nom} : ${String(b.valeur).replace('.', ',')} ${BUTS[b.quoi].unite}` : 'Aucun')

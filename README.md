@@ -3,7 +3,7 @@
 App de musculation pour téléphone, en français : créer son programme, suivre ses séances, remplir sa salle.
 Gratuite, sans compte. Les données restent sur le téléphone.
 
-**Ouvrir l'app :** https://chelmuadrian-cloud.github.io/fit-app/ (en ligne dès que l'étape 1 est fusionnée)
+**Ouvrir l'app :** https://chelmuadrian-cloud.github.io/fit-app/
 
 - iPhone : dans Safari, Partager, puis « Sur l'écran d'accueil ».
 - Android : dans Chrome, menu ⋮, puis « Ajouter à l'écran d'accueil ».

@@ -1,0 +1,22 @@
+export const ECRANS = [
+  { id: 'salle', nom: 'Ma salle' },
+  { id: 'programme', nom: 'Programme' },
+  { id: 'progres', nom: 'Progrès' },
+  { id: 'moi', nom: 'Moi' },
+] as const
+
+export type Ecran = (typeof ECRANS)[number]['id']
+
+/** questions : le parcours du début. modifier : une seule question, ouverte depuis Moi. */
+export type Lieu = { ecran: Ecran } | { questions: number } | { modifier: number }
+
+export const NOMBRE_QUESTIONS = 6
+
+/** L'écran est dans l'adresse (#/programme, #/questions/2) : le bouton retour du téléphone fonctionne. */
+export function lireAdresse(hash: string): Lieu {
+  const m = /^#\/(questions|modifier)\/([1-9])$/.exec(hash)
+  if (m && Number(m[2]) <= NOMBRE_QUESTIONS) {
+    return m[1] === 'questions' ? { questions: Number(m[2]) } : { modifier: Number(m[2]) }
+  }
+  return { ecran: ECRANS.find((e) => hash === `#/${e.id}`)?.id ?? 'salle' }
+}

@@ -125,6 +125,19 @@ export const catalogue = (perso: Perso[] = []): Catalogue => new Map([...EXERCIC
 export const possible = (e: Exercice, p: Pick<Profil, 'lieu' | 'materiel'>): boolean =>
   p.lieu === 'salle' || !!e.maison?.some((liste) => liste.every((m) => p.materiel.includes(m)))
 
+/** Plus dur, avec un peu plus de matériel si on en a. Dans l'ordre de préférence. */
+export const VARIANTES: Record<string, string[]> = {
+  'squat-corps': ['goblet', 'squat-halteres', 'fentes-corps'], 'fentes-corps': ['fentes', 'montees-banc'], pont: ['hip-thrust', 'swing'],
+  pompes: ['developpe-halteres', 'pompes-pike'], superman: ['rowing-halteres', 'rowing-elastique'], 'rowing-elastique': ['rowing-halteres', 'tractions'],
+  'militaire-elastique': ['militaire'], 'curl-elastique': ['curl'], gainage: ['releve-jambes'],
+}
+
+/** Le plus petit saut de poids : disques, haltères ou kettlebell. */
+export function pasPoids(e?: Exercice): number {
+  const m = e?.maison?.[0]?.[0]
+  return m === 'halteres' ? 1 : m === 'kettlebell' ? 2 : 2.5
+}
+
 export function texteMaterielExercice(e: Exercice): string {
   if (!e.maison) return 'En salle'
   return e.maison.map((l) => (l.length ? l.map((m, i) => (i ? MATERIEL[m].toLowerCase() : MATERIEL[m])).join(' et ') : 'Sans matériel')).join(' ou ')

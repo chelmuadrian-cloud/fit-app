@@ -5,10 +5,10 @@ const li=(a,b,k)=>typeof a=='number'?a+(b-a)*k:a.map((x,i)=>x+(b[i]-x)*k),cl=x=>
 /* Une pose dont les mains et les pieds sont donnés par leur place dans la salle : on peut alors passer de l'une à l'autre sans étirer un membre. */
 const pente=q=>{const y=new T.Vector3(0,1,0).applyQuaternion(q);return Math.atan2(y.z,y.y)/DEG};
 const fixe=(B,P)=>{B.pose(P);const w=B.w;return{hip:[...P.hip],hx:P.hx||0,t:P.t,tp:P.tp??P.t,arc:P.arc||0,hd:P.hd||0,br:P.br||0,nuque:P.nuque,
- hand:P.hand.map((h,i)=>{const m=w[i?'R':'L'].hand;return{abs:[Math.abs(m.x),m.y,m.z],pole:h.pole,pal:h.pal||[-1,0,0],curl:h.curl??(h.g?1:.35),flat:h.flat||0,fk:h.flat?1:0,cl:w[i?'R':'L'].cl,kn:h.kn,kf:h.kn?1:0,shr:h.shr??1}}),
- foot:P.foot.map((f,i)=>{const o=w[i?'R':'L'],m=o.foot;return{x:Math.abs(m.x),y:m.y,z:m.z,p:f.free?pente(o.qF):f.p||0,yaw:f.free?0:f.yaw??8,out:f.out??.25,ky:f.ky??0,tb:f.free?0:1}})}};
+ hand:P.hand.map((h,i)=>{const m=w[i?'R':'L'].hand;return{abs:[Math.abs(m.x),m.y,m.z],pole:h.pole,pal:h.pal||[-1,0,0],curl:h.curl??1,flat:h.flat||0,fk:h.flat?1:0,cl:w[i?'R':'L'].cl,kn:h.kn,kf:h.kn?1:0,shr:h.shr??1}}),
+ foot:P.foot.map((f,i)=>{const o=w[i?'R':'L'],m=o.foot;return{x:Math.abs(m.x),y:m.y,z:m.z,p:f.free?pente(o.qF):f.p||0,yaw:f.free?0:f.yaw??8,out:f.out??.25,ky:f.ky??0,tb:f.free?0:1,base:f.free?-9:f.base||0}})}};
 const main=(a,b,k)=>({abs:li(a.abs,b.abs,k),pole:li(a.pole,b.pole,k),pal:li(a.pal,b.pal,k),curl:li(a.curl,b.curl,k),flat:b.flat||a.flat,fk:li(a.fk??(a.flat?1:0),b.fk??(b.flat?1:0),k),cl:a.cl==null||b.cl==null?undefined:li(a.cl,b.cl,k),kn:b.kn||a.kn,kf:li(a.kf||0,b.kf||0,k),shr:li(a.shr??1,b.shr??1,k)});
-const pied=(a,b,k,h=0)=>({x:li(a.x,b.x,k),y:li(a.y,b.y,k)+h*Math.sin(Math.PI*k),z:li(a.z,b.z,k),p:li(a.p,b.p,k),yaw:li(a.yaw,b.yaw,k),out:li(a.out,b.out,k),ky:li(a.ky||0,b.ky||0,k),tb:li(a.tb??1,b.tb??1,k)});
+const pied=(a,b,k,h=0)=>({x:li(a.x,b.x,k),y:li(a.y,b.y,k)+h*Math.sin(Math.PI*k),z:li(a.z,b.z,k),p:li(a.p,b.p,k),yaw:li(a.yaw,b.yaw,k),out:li(a.out,b.out,k),ky:li(a.ky||0,b.ky||0,k),tb:li(a.tb??1,b.tb??1,k),base:Math.min(a.base||0,b.base||0)});
 const tronc=(a,b,k)=>({hip:li(a.hip,b.hip,k),hx:li(a.hx,b.hx,k),t:li(a.t,b.t,k),tp:li(a.tp,b.tp,k),arc:li(a.arc,b.arc,k),hd:li(a.hd,b.hd,k),br:li(a.br,b.br,k),k:0,eff:.2});
 const debout=(B,tm)=>MOUV.sqc.at(0,B,tm);
 /* u : 0 debout, 1 en position au sol. Il s'accroupit, pose les mains, puis recule un pied après l'autre. */
@@ -34,15 +34,16 @@ window.Scene3D={ouvrir:()=>pret??=(async()=>{
  /* tenue : couleurs du haut et du bas */const teinte=(u,c)=>u.value.set(c).convertSRGBToLinear(),habiller=e=>{const k=[e.haut,e.bas,...e.objets].join();if(k==mis)return;mis=k;room.mettre(e.objets);teinte(Fit3D.uni.cB,e.haut);teinte(Fit3D.uni.cH,e.bas)};let mis='';
  let etat=null,id0=0,av=0,lent=0,nb=0,dpr=Math.min(2,devicePixelRatio||1),fond=1;
  /* que montrer maintenant ? { id, u: place au sol, ph, force: couleur des muscles } */
+ const lib=(id,t)=>MOUV[id].libre?(Math.max(0,t)*1000/MOUV[id].dur)%1:null;
  const choisir=e=>{const sol=x=>!!(MOUV[x].sol||MOUV[x].repos);
-  if(e.phase=='serie')return{id:e.id,u:1,rep:Math.floor(Math.max(0,e.t/e.tempo)),ph:e.id=='gain4'?(e.t/4.2)%1:Math.max(0,e.t/e.tempo)%1,force:cl(e.t/.5)};
+  if(e.phase=='serie')return{id:e.id,u:1,rep:Math.floor(Math.max(0,e.t/e.tempo)),ph:e.id=='gain4'?(e.t/4.2)%1:lib(e.id,e.t)??Math.max(0,e.t/e.tempo)%1,force:cl(e.t/.5)};
   if(e.phase=='prep')return{id:e.id,u:cl(1-(e.reste-.8)/TR),ph:0,force:cl(1-e.reste)};
   /* repos : e.t écoulé, e.reste avant la suite */
   const meme=!e.suivant||e.suivant==e.id,leve=1-e.t/TR,sw=sol(e.id)?TR+.4:1.2;
   if(meme)return{id:e.id,u:Math.max(cl(leve),e.suivant?cl(1-(e.reste-.8)/TR):0),ph:0,force:e.suivant?Math.max(cl(1-e.t),cl(1-e.reste)):cl(1-e.t)};
   if(e.t<sw&&e.reste>TR)return{id:e.id,u:cl(leve),ph:0,force:cl(1-e.t),f:cl((sw-e.t)/.25)};
   const n=e.suivant,a=e.t-sw,dispo=e.t+e.reste-sw-(sol(n)?TR+.6:.8)-1.6,fois=Math.max(0,Math.min(8,Math.floor(dispo/DEMO))),D=n=='gain4'?0:fois*DEMO,dem=D>0&&e.reste<=1.6+D&&e.reste>1.6;
-  return{id:n,u:sol(n)?Math.max(cl((a-.5)/TR),cl(1-(e.reste-.8)/TR)):1,ph:dem?1-((e.reste-1.6)/DEMO)%1:0,force:dem?1:cl(1-e.reste),f:cl(a/.25)}};
+  return{id:n,u:sol(n)?Math.max(cl((a-.5)/TR),cl(1-(e.reste-.8)/TR)):1,ph:dem?lib(n,D-(e.reste-1.6))??1-((e.reste-1.6)/DEMO)%1:0,force:dem?1:cl(1-e.reste),f:cl(a/.25)}};
  const image=t=>{id0=requestAnimationFrame(image);if(document.hidden||t-av<30)return;const dt=(t-av)/1000;av=t;const p=cv.parentElement,e=etat?.();if(!p||!e)return;const w=p.clientWidth,h=p.clientHeight;if(!w||h<40)return;
   const c=choisir(e);habiller(e);S.corps(e.perso);S.load(c.id,e.perso);const M=MOUV[c.id],sol=M.sol?ea(c.u):0,B=S.B,tm=t/1000;S.tm=tm;B.rep=c.rep||0;
   S.M={...M,sol:M.sol&&c.u>.3,at:(ph,b,m)=>(M.sol||M.repos)&&c.u<1?enPlace(b,c.id,c.u,m):M.at(ph,b,m),cam:M.vue||li([34,.86,4.55,5,0,.78],[50,.20,4.2,15,0,1.06],sol)};

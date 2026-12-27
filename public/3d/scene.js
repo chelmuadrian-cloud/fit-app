@@ -177,5 +177,6 @@ const station=y=>{const g=new T.Group(),x=.68;for(const s of[-1,1])g.add(Bx(.07,
 MOUV.trac={mu:[['dor'],['bic','rho','dar','tra'],['avb','abd']],dur:DT.T*1000,D:DT,tire:1,vue:[36,1.16,5.5,2,0,.80],at(ph,B,tm=0){const t=(ph%1)*DT.T,k=tirage(DT,t);return tracP(k,B,{hx:br(.003,.8,tm,1),dt:br(.35,.9,tm,2),bal:br(1,1.1,tm,0),br:sT(DT,t),eff:eT(DT,t)})},
  repos(B,tm=0){const P=MOUV.sqc.at(0,B,tm);P.hip=[P.hip[0],P.hip[1]-.06];P.foot=P.foot.map(f=>({...f,z:f.z-.06}));return P},
  prise(B){const r=this.repos(B),h=this.at(0,B),a=pose(0,B,-.06),q=pointe(B,B.J[Fit3D.bi.toeL].z-B.J[Fit3D.bi.footL].z-.06,34);a.foot=a.foot.map(f=>({...f,x:.10,yaw:8,out:.2,p:34,y:q.y,z:q.z}));a.hand=h.hand;a.hd=-14;a.t=0;a.tp=0;a.arc=0;B.pose(a);const y=h.barre[0]-.075-Math.sqrt((AB(B)*.985)**2-.01);a.hip=[Math.min(q.y+LJ(B)*.998,a.hip[0]+y-B.w.L.sh.y),-.06];const m={...r,hand:devant(B,r,.20,.02,.30)};return[[0,r],[.24,m],[.52,a],[1,h]]},pr:(P,K,B)=>[[station(tracY(B)),()=>{}]]};
-Object.assign(window.Salle??={},{contacts,salle,OBJETS,fondre,ambiance,D,course,effort,souffle,halt});
+const bande=mat({color:'#ffd21f',roughness:.6}),bois1=mat({color:'#8a6a45',roughness:.7});
+Object.assign(window.Salle??={},{Bx,Cy,Gr,G,Lat,kett,barre,station,tracY,tirage,courseDe,DP,DT,eT,sT,effortDe,souffleDe,br,pose,debout0,pointe,mats:{chrome,acier,gomme,turq,jaune,cuir,fonte,bande,bois:bois1},contacts,salle,OBJETS,fondre,ambiance,D,course,effort,souffle,halt});
 })();

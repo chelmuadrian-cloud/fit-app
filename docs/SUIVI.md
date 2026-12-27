@@ -1,7 +1,7 @@
 # Suivi de fit-app
 
 ## Où on en est
-Étapes 1 à 9 en ligne. Étape 10 prête à essayer (27 décembre 2026) : six exercices animés de plus en mode Guidé.
+Étapes 1 à 11 en ligne : l'app est complète (27 décembre 2026). Prochaine étape : les retours du propriétaire après de vraies séances (son, fluidité de la 3D, écran qui reste allumé, partage).
 
 ## Étapes
 | N° | Contenu | État |
@@ -15,7 +15,9 @@
 | 7 | Progression : charge proposée, reprise après une absence, bilan tous les deux mois | en ligne |
 | 8 | Salle : points, étoiles, boutique | en ligne |
 | 9 | Mur des champions | en ligne |
-| 10 | Animations : squat barre, développé couché, soulevé de terre, tractions, rowing haltères, fentes | à tester |
+| 10 | Animations : squat barre, développé couché, soulevé de terre, tractions, rowing haltères, fentes | en ligne |
+| 11 | Les 46 exercices du catalogue animés, durées et distances comprises | en ligne |
+| 12 | Retouches selon les retours | à faire |
 
 Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. Les autres s'ajoutent par petits groupes.
 
@@ -27,6 +29,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Progression (`src/donnees/coach.ts`) : haut de la fourchette à toutes les séries prévues = +2,5 kg (haltères +1, kettlebell +2). Après « dur » : même poids. Deux séances de suite avec au moins la moitié des séries sous le minimum = −10 %. Sans aucune séance pendant 2 semaines = −10 %, 4 semaines = −20 %, arrondi au saut de poids. Sans poids : +1 répétition (+5 s), puis variante plus dure. La raison s'affiche, tout reste modifiable.
 - Bilan : proposé 8 semaines après la première séance, puis après chaque réponse. Sa date reste sur le téléphone, hors sauvegarde.
 - Points (`src/donnees/boutique.ts`) : recalculés depuis les séances, jamais enregistrés. 10 par séance, 1 par série, 10 par record (la première fois n'en est pas un), 20 par semaine tenue. Séance d'au moins 15 minutes et moitié des séries prévues, une seule par jour (la meilleure). Étoiles à 0, 300, 900, 2000 et 4000 points gagnés.
+- Tout exercice du catalogue doit avoir son mouvement (un test le vérifie). Les mouvements plus simples sont dans `exercices.js` : deux poses clés ou plus, reliées au rythme des bips ; `con:1` si l'effort vient d'abord, `libre:1` pour une durée ou une distance. En mètres, le personnage bouge sans bips et la personne touche l'écran quand elle a fini.
 - Mouvements avec matériel (`scene.js`) : `at` la répétition, `repos` la posture entre les séries, `prise` les étapes pour s'installer, `vue` le cadrage, `tire:1` si l'exercice commence par l'effort. Dans ce cas la note haute sonne au départ (`commenceParLEffort` dans `scene3d.ts`). Fentes : une répétition par jambe, en alternant.
 - Trophées (`src/donnees/trophees.ts`) : recalculés depuis les séances qui rapportent des points, avec la date de la séance qui les donne. Le temps ne les retire jamais ; corriger ou supprimer une séance peut les changer. Seuls les buts précis atteints sont enregistrés, car le but peut changer ensuite.
 - Partage : une image créée sur le téléphone (salle, chiffres, trophées), sans nom.
@@ -67,7 +70,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 ## Journal
 - 27 décembre 2026 : parcours utilisateur et rendu 3D validés, lancement du développement, étape 1.
 
-- 27 décembre 2026 : étapes 1 à 9 en ligne, étape 10 construite.
+- 27 décembre 2026 : étapes 1 à 11 en ligne.
 
 ## Idées
 - Image de sa salle à partager avec ses amis.

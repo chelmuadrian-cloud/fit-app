@@ -94,6 +94,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
   }, [enregistrer])
 
   useEcranAllume(!e.pause)
+  const ouverture = useRef(Date.now())
 
   // l'heure avance ; à la fin du repos, la série suivante s'affiche seule
   useEffect(() => {
@@ -257,9 +258,11 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
     )
   })()
 
-  if (e.mode === 'guide' && e.phase !== 'bilan' && (e.phase === 'repos' || auto)) {
-    const prep = e.phase === 'serie' && (e.chrono === null || t < e.chrono)
-    const attend = e.phase === 'serie' && e.chrono === null && choisirPoids(e)
+  if (e.mode === 'guide' && e.phase !== 'bilan' && (e.phase === 'repos' || auto || l.unite === 'm')) {
+    // une distance : pas de bips ni de décompte, la personne dit quand elle arrive
+    const distance = e.phase === 'serie' && l.unite === 'm'
+    const prep = !distance && e.phase === 'serie' && (e.chrono === null || t < e.chrono)
+    const attend = !distance && e.phase === 'serie' && e.chrono === null && choisirPoids(e)
     const fait = note ? e.lignes[note.i] : l
     // pendant le repos, il finit l'exercice fait puis montre le suivant
     const montre = [e.phase === 'repos' ? mouvement(fait.exercice) : null, mouvement(l.exercice)]
@@ -268,14 +271,15 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
       const depuis = derniereNotee(x)?.serie.le ?? m
       const commun = { id: montre[0] ?? montre[1]!, perso: d.profil?.personnage === 'femme' ? 'f' as const : 'h' as const, tempo, ...decor(d.boutique) }
       if (x.phase === 'repos') return { ...commun, phase: 'repos', suivant: montre[1], t: montre[0] ? (m - depuis) / 1000 : 99, reste: (x.finRepos - m) / 1000 }
+      if (distance) return { ...commun, phase: 'serie', t: (m - ouverture.current) / 1000, reste: 0 }
       const dans = x.chrono === null ? 99 : (x.chrono - m) / 1000
       return dans > 0 ? { ...commun, phase: 'prep', t: 0, reste: dans } : { ...commun, phase: 'serie', t: -dans, reste: 0 }
     }
     const reste = Math.max(0, Math.ceil(((e.phase === 'repos' ? e.finRepos : e.chrono ?? t + PREPARATION) - t) / 1000))
     const rep = Math.min(l.max, repetitions(e, t) + 1)
     const objectif = `${texteQuantite(l.min, l.max, l.unite)}${l.unite === 'rep' ? ' répétitions' : ''}`
-    const chiffre = attend ? (l.min === l.max ? String(l.min) : `${l.min} à ${l.max}`) : e.phase === 'repos' ? horloge(reste) : prep ? String(reste) : l.unite === 's' ? horloge(Math.floor((t - e.chrono!) / 1000)) : String(rep)
-    const dessous = attend ? UNITES[l.unite] : e.phase === 'repos' ? `puis ${l.nom}, série ${l.faites.length + 1} sur ${l.series}` : prep ? `${objectif}${e.poids !== null ? ` à ${texteNombre(e.poids)} kg` : ''}` : l.unite === 's' ? `objectif ${objectif}` : `sur ${l.max}`
+    const chiffre = attend || distance ? (l.min === l.max ? String(l.min) : `${l.min} à ${l.max}`) : e.phase === 'repos' ? horloge(reste) : prep ? String(reste) : l.unite === 's' ? horloge(Math.floor((t - e.chrono!) / 1000)) : String(rep)
+    const dessous = attend || distance ? UNITES[l.unite] : e.phase === 'repos' ? `puis ${l.nom}, série ${l.faites.length + 1} sur ${l.series}` : prep ? `${objectif}${e.poids !== null ? ` à ${texteNombre(e.poids)} kg` : ''}` : l.unite === 's' ? `objectif ${objectif}` : `sur ${l.max}`
     const poids = l.charge && <Nombre nom={e.phase === 'repos' ? 'Poids suivant' : 'Poids'} unite={e.phase === 'repos' ? 'kg, prochaine série' : 'kg'} valeur={e.poids} pas={pasPoids(cat.get(l.exercice))} max={1000} vide changer={(x) => changer(poidsSuivant(actuel.current, x))} />
     return cadre(`guide ${e.phase === 'repos' ? 'calme' : prep ? 'prepare' : 'effort'}`, (
       <>
@@ -291,7 +295,8 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
         {l.conseil && l.faites.length === 0 && (prep || e.phase === 'repos') && <p className="conseil">{l.conseil.texte}</p>}
         <div className="commandes">
           {attend && <>{poids}<button className="principal" onClick={() => changer(lancerGuide(actuel.current, Date.now()))}>C’est parti</button></>}
-          {e.phase === 'serie' && !prep && <button className="invite" onClick={agir}>Tu arrêtes ? Touche l’écran</button>}
+          {distance && poids}
+          {e.phase === 'serie' && !prep && <button className="invite" onClick={agir}>{distance ? 'Distance finie ? Touche l’écran' : 'Tu arrêtes ? Touche l’écran'}</button>}
           {e.phase === 'repos' && (
             <>
               {note && <Nombre nom="Nombre noté" unite={fait.unite === 'm' ? 'mètres faits' : `${UNITES[fait.unite]} faites`} valeur={note.serie.nombre} pas={pasNombre(fait.unite, note.serie.nombre)} max={10_000} changer={(n) => n !== null && changer(corriger(actuel.current, { nombre: n }))} />}

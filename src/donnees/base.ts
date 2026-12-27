@@ -6,8 +6,8 @@ import { lirePreferences, lireSeanceFaite, PREFERENCES, type EnCours, type Prefe
 export const NOM_BASE = 'fit-app'
 
 /** Tout ce que l'app garde. Une valeur absente du téléphone vaut null ou une liste vide. */
-export type Donnees = { profil: Profil | null; programme: Programme | null; perso: Perso[]; encours: EnCours | null; historique: SeanceFaite[]; preferences: Preferences }
-export const VIDE: Donnees = { profil: null, programme: null, perso: [], encours: null, historique: [], preferences: PREFERENCES }
+export type Donnees = { profil: Profil | null; programme: Programme | null; perso: Perso[]; encours: EnCours | null; historique: SeanceFaite[]; preferences: Preferences; bilan: number | null }
+export const VIDE: Donnees = { profil: null, programme: null, perso: [], encours: null, historique: [], preferences: PREFERENCES, bilan: null }
 /** Ce qu'on peut écrire. Les séances s'ajoutent ou se corrigent une par une ; seule une suppression demandée, avec « Annuler », en enlève. */
 export type Ecriture = Partial<Omit<Donnees, 'historique'>> & { seances?: SeanceFaite[]; supprimer?: string[] }
 
@@ -59,7 +59,7 @@ async function avec<T>(mode: IDBTransactionMode, faire: (reglages: IDBObjectStor
 }
 
 /** Vérifie un ensemble de données. Rend null si quelque chose est illisible : on ne jette jamais rien en silence. */
-export function lireDonnees(x: { profil?: unknown; programme?: unknown; perso?: unknown; historique?: unknown }): Omit<Donnees, 'encours' | 'preferences'> | null {
+export function lireDonnees(x: { profil?: unknown; programme?: unknown; perso?: unknown; historique?: unknown }): Omit<Donnees, 'encours' | 'preferences' | 'bilan'> | null {
   const profil = x.profil == null ? null : lireProfil(x.profil)
   if (x.profil != null && !profil) return null
   if (x.perso != null && !Array.isArray(x.perso)) return null
@@ -81,11 +81,11 @@ const lireEnCours = (x: unknown): EnCours | null => {
 }
 
 export async function charger(): Promise<Donnees> {
-  const [profil, programme, perso, encours, preferences, historique] = await avec('readonly', (r, s) =>
-    Promise.all([attendre(r.get('profil')), attendre(r.get('programme')), attendre(r.get('perso')), attendre(r.get('encours')), attendre(r.get('preferences')), attendre(s.getAll())]))
+  const [profil, programme, perso, encours, preferences, bilan, historique] = await avec('readonly', (r, s) =>
+    Promise.all([attendre(r.get('profil')), attendre(r.get('programme')), attendre(r.get('perso')), attendre(r.get('encours')), attendre(r.get('preferences')), attendre(r.get('bilan')), attendre(s.getAll())]))
   const d = lireDonnees({ profil, programme, perso, historique })
   if (!d) throw new Error('Données enregistrées illisibles')
-  return { ...d, encours: lireEnCours(encours), preferences: lirePreferences(preferences) }
+  return { ...d, encours: lireEnCours(encours), preferences: lirePreferences(preferences), bilan: typeof bilan === 'number' ? bilan : null }
 }
 
 // les enregistrements se suivent dans l'ordre des gestes, même très rapides

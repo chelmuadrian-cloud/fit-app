@@ -1,3 +1,4 @@
+import type { Conseil } from './coach'
 import type { Catalogue, Exercice } from './exercices'
 import type { Ligne, Programme, Seance } from './programme'
 
@@ -17,7 +18,7 @@ export type ExerciceFait = { exercice: string; nom: string; unite: Exercice['uni
 export type Ressenti = 'facile' | 'juste' | 'dur'
 export type SeanceFaite = { id: string; seance: string; nom: string; debut: number; fin: number; ressenti: Ressenti | null; exercices: ExerciceFait[] }
 
-type LigneEnCours = Ligne & { nom: string; unite: Exercice['unite']; charge: boolean; faites: Serie[]; passe: boolean }
+type LigneEnCours = Ligne & { nom: string; unite: Exercice['unite']; charge: boolean; faites: Serie[]; passe: boolean; conseil?: Conseil | null }
 /**
  * La séance ouverte. Elle est enregistrée à chaque geste. Tous les temps sont des dates, pas des compteurs :
  * si l'app se ferme, on retrouve le bon repos en la rouvrant.
@@ -81,15 +82,15 @@ function preremplir(e: EnCours, faites: SeanceFaite[]): EnCours {
   return {
     ...e,
     // le poids de la série d'avant l'emporte : c'est celui qui est sur la barre
-    poids: l.charge ? (juste ? juste.poids : memeSerie?.poids ?? null) : null,
-    nombre: memeSerie?.nombre ?? juste?.nombre ?? l.min,
+    poids: l.charge ? (juste ? juste.poids : l.conseil?.poids ?? memeSerie?.poids ?? null) : null,
+    nombre: l.conseil?.nombres[k] ?? memeSerie?.nombre ?? juste?.nombre ?? l.min,
   }
 }
 
-export function commencer(s: Seance, cat: Catalogue, faites: SeanceFaite[], id: string, t: number, p: Preferences = PREFERENCES): EnCours {
+export function commencer(s: Seance, cat: Catalogue, faites: SeanceFaite[], id: string, t: number, p: Preferences = PREFERENCES, conseil: (l: Ligne) => Conseil | null = () => null): EnCours {
   const lignes = s.exercices.map((l): LigneEnCours => {
     const e = cat.get(l.exercice)!
-    return { ...l, nom: e.nom, unite: e.unite, charge: e.charge, faites: [], passe: false }
+    return { ...l, nom: e.nom, unite: e.unite, charge: e.charge, faites: [], passe: false, conseil: conseil(l) }
   })
   return preremplir({ id, seance: s.id, nom: s.nom, debut: t, lignes, i: 0, phase: 'serie', finRepos: 0, chrono: null, pause: null, poids: null, nombre: 1, mode: p.mode, tempo: p.tempo }, faites)
 }
@@ -186,9 +187,9 @@ export function ajouterSerie(e: EnCours, faites: SeanceFaite[]): EnCours {
 }
 
 /** Remplace l'exercice pour aujourd'hui. Les séries déjà faites restent notées sous l'ancien. */
-export function remplacer(e: EnCours, l: Ligne, x: Exercice, faites: SeanceFaite[]): EnCours {
+export function remplacer(e: EnCours, l: Ligne, x: Exercice, faites: SeanceFaite[], conseil: Conseil | null = null): EnCours {
   const a = e.lignes[e.i]
-  const nouvelle: LigneEnCours = { ...l, series: Math.max(1, a.series - a.faites.length), nom: x.nom, unite: x.unite, charge: x.charge, faites: [], passe: false }
+  const nouvelle: LigneEnCours = { ...l, series: Math.max(1, a.series - a.faites.length), nom: x.nom, unite: x.unite, charge: x.charge, faites: [], passe: false, conseil }
   const garde = a.faites.length ? [{ ...a, series: a.faites.length }] : []
   return preremplir({ ...e, lignes: [...e.lignes.slice(0, e.i), ...garde, nouvelle, ...e.lignes.slice(e.i + 1)], i: e.i + garde.length, chrono: null }, faites)
 }

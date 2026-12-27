@@ -1,4 +1,4 @@
-import { possible, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
+import { possible, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
 import type { Profil } from './profil'
 
 export type Ligne = { id: string; exercice: string; series: number; min: number; max: number; repos: number }
@@ -114,8 +114,9 @@ export function musclesOublies(prog: Programme, cat: Catalogue, p: Profil): Musc
 /** Remplaçants : même rôle d'abord, puis même muscle principal. */
 export function equivalents(e: Exercice, cat: Catalogue, p: Profil): Exercice[] {
   const l = [...cat.values()].filter((x) => x.id !== e.id && possible(x, p))
-  const role = l.filter((x) => x.role === e.role)
-  return [...role, ...l.filter((x) => x.role !== e.role && x.muscles.some((m) => m === e.muscles[0]))]
+  const dur = (VARIANTES[e.id] ?? []).flatMap((id) => l.filter((x) => x.id === id))
+  const reste = l.filter((x) => !dur.includes(x))
+  return [...dur, ...reste.filter((x) => x.role === e.role), ...reste.filter((x) => x.role !== e.role && x.muscles.some((m) => m === e.muscles[0]))]
 }
 
 /* ---- Modifications : chaque fonction rend un nouveau programme ---- */

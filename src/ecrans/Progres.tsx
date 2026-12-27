@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
-import { catalogue } from '../donnees/exercices'
+import { catalogue, pasPoids } from '../donnees/exercices'
 import { BUTS } from '../donnees/profil'
+import { bilan } from '../donnees/coach'
 import {
   avancement, corrigerSerie, dateCourte, enleverSerie, FORMULES, mesures, nomMesure, parDate, points, records, resumeSeance, suivis, texteDate, texteMesure, type Mesure, type Suivi,
 } from '../donnees/progres'
-import { texteSeries, type SeanceFaite } from '../donnees/seance'
+import { texteNombre, texteSeries, type SeanceFaite } from '../donnees/seance'
 import { aller } from '../navigation'
 import { Graphique } from './Graphique'
 import { Fleche } from './Programme'
-import { Nombre, pasNombre, pasPoids, Ressentis, UNITES } from './Seance'
+import { Nombre, pasNombre, Ressentis, UNITES } from './Seance'
 
 type Props = { d: Donnees; page: string[]; ecrire: (x: Ecriture, annulable?: { texte: string; refaire: Ecriture }) => void }
 const DROITE = 'M9 5l7 7-7 7', RETOUR = 'M15 5l-7 7 7 7'
@@ -21,6 +22,7 @@ export function Progres(props: Props) {
     const f = d.historique.find((x) => x.id === page[1])
     if (f) return <UneSeanceFaite key={f.id} {...props} f={f} />
   }
+  if (page[0] === 'bilan' && d.historique.length) return <Bilan {...props} />
   const liste = suivis(d.historique)
   if (page[0] === 'exercice') {
     const s = liste.find((x) => x.id === page[1])
@@ -62,6 +64,42 @@ export function Progres(props: Props) {
 
 function Retour() {
   return <a className="retour" href="#/progres"><Fleche d={RETOUR} />Progrès</a>
+}
+
+function Bilan({ d, ecrire }: Props) {
+  // figé à l'ouverture : répondre ne change pas les chiffres sous les yeux
+  const [b] = useState(() => bilan(d.historique, d.bilan, Date.now()))
+  const prevu = d.profil?.jours
+  const repondre = (ou: string) => {
+    ecrire({ bilan: Date.now() })
+    aller(ou)
+  }
+  return (
+    <div className="contenu page">
+      <Retour />
+      <h1>Ton bilan</h1>
+      <p className="note">Depuis le {texteDate(b.depuis)}</p>
+      <dl className="carte">
+        <div><dt>Séances faites</dt><dd>{b.seances}</dd></div>
+        <div><dt>Par semaine{prevu && <small>prévu : {prevu}</small>}</dt><dd>{texteNombre(Math.round(b.parSemaine * 10) / 10)}</dd></div>
+      </dl>
+      <section className="bloc">
+        <h2>Ce qui a progressé</h2>
+        {b.avancees.length ? (
+          <dl className="carte">
+            {b.avancees.slice(0, 6).map((a) => <div key={a.suivi.id}><dt>{a.suivi.nom}</dt><dd>{texteMesure(a.de, a.mesure, a.suivi)} → {texteMesure(a.a, a.mesure, a.suivi)}</dd></div>)}
+          </dl>
+        ) : <p>Rien de mesurable pour l’instant. Un changement de programme peut relancer la progression.</p>}
+        {b.stables > 0 && <p className="note">{b.stables} exercice{b.stables > 1 ? 's' : ''} sans progrès sur la période.</p>}
+      </section>
+      <section className="bloc">
+        <h2>Et maintenant ?</h2>
+        <button className="principal" onClick={() => repondre('programme')}>Je continue</button>
+        <button className="secondaire" onClick={() => repondre('programme/reglages')}>J’ajuste mon programme</button>
+        <button className="secondaire" onClick={() => repondre('modifier/1')}>Je change d’objectif</button>
+      </section>
+    </div>
+  )
 }
 
 function UneSeanceFaite({ d, f, ecrire }: Props & { f: SeanceFaite }) {

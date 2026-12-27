@@ -194,6 +194,13 @@ input::placeholder { color: var(--doux); }
 dt small { display: block; font-size: 15px; }
 dd { text-align: right; }
 
+/* conseil et bilan */
+.conseil { text-align: center; font-weight: 600; }
+.guide .conseil { padding: 10px 20px; background: var(--profond); color: var(--jaune); }
+.rappel { color: var(--profond); background: var(--jaune); text-decoration: none; gap: 2px; }
+.rappel b { font: 700 21px/1.2 var(--titre); }
+.bloc .principal + .secondaire, .bloc .secondaire + .secondaire { margin-top: 6px; }
+
 /* séance guidée */
 .guide { padding: 0; gap: 0; }
 .guide.prepare { background: var(--jaune); color: var(--profond); }

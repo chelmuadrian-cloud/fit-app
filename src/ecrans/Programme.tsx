@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { Donnees } from '../donnees/base'
+import { conseiller } from '../donnees/coach'
 import { catalogue, MUSCLES, possible, texteMaterielExercice, type Catalogue, type Exercice, type Muscle, type Perso } from '../donnees/exercices'
 import { MATERIEL, type Profil } from '../donnees/profil'
 import {
@@ -204,8 +205,9 @@ function Reglages({ v, e, changer }: { v: Valeurs; e?: Exercice; changer: (x: Pa
   )
 }
 
-function UneLigne({ prog, cat, seance: s, ligne: l, changer }: Contexte & { seance: Seance; ligne: Ligne }) {
+function UneLigne({ prog, cat, seance: s, ligne: l, changer, d, profil }: Contexte & { seance: Seance; ligne: Ligne }) {
   const e = cat.get(l.exercice)!
+  const conseil = conseiller(l, e, d.historique, Date.now(), cat, profil)
   return (
     <Page titre={e.nom} retour={`programme/seance/${s.id}`} nomRetour={s.nom}>
       <div className="fiche">
@@ -215,6 +217,7 @@ function UneLigne({ prog, cat, seance: s, ligne: l, changer }: Contexte & { sean
           {e.aide.length > 0 && `Aide : ${minuscule(e.aide.map((m) => MUSCLES[m]))}.`}
         </p>
       </div>
+      {conseil && <section className="carte"><h2>La prochaine fois</h2><p>{conseil.texte}</p></section>}
       <Reglages v={l} e={e} changer={(x) => changer(changerLigne(prog, s.id, l.id, x))} />
       <div className="boutons">
         <button onClick={() => aller(`programme/remplacer/${s.id}/${l.id}`)}>Remplacer</button>

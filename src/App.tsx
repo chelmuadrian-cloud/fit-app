@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { appliquer, charger, enregistrer as garder, type Donnees, type Ecriture } from './donnees/base'
+import { bilanDu, conseiller } from './donnees/coach'
 import { catalogue } from './donnees/exercices'
 import { lireProfil, type Brouillon, type Profil } from './donnees/profil'
-import { creerProgramme, minutes, nouvelId, type Programme as Prog, type Seance } from './donnees/programme'
+import { creerProgramme, minutes, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
 import { commencer, prochaine } from './donnees/seance'
 import { installee, Installer } from './ecrans/Installer'
 import { Moi } from './ecrans/Moi'
@@ -72,7 +73,11 @@ export function App() {
 
   const demarrer = (s: Seance) => {
     void reveillerSon()
-    if (!d.encours) enregistrer({ encours: commencer(s, catalogue(d.perso), d.historique, nouvelId(), Date.now(), d.preferences) }).catch(() => {})
+    if (!d.encours) {
+      const cat = catalogue(d.perso), t = Date.now()
+      const conseil = (l: Ligne) => conseiller(l, cat.get(l.exercice)!, d.historique, t, cat, profil)
+      enregistrer({ encours: commencer(s, cat, d.historique, nouvelId(), t, d.preferences, conseil) }).catch(() => {})
+    }
     aller('seance')
   }
 
@@ -178,6 +183,7 @@ function Depart({ d, demarrer, mode }: { d: Donnees; demarrer: (s: Seance) => vo
   if (!s) return null
   return (
     <section className="depart">
+      {bilanDu(d.historique, d.bilan, Date.now()) && <a className="carte rappel" href="#/progres/bilan"><b>Deux mois ont passé</b><span>Regarde ton bilan et choisis la suite.</span></a>}
       <p className="note">Prochaine séance : {s.nom}, environ {minutes(s, catalogue(d.perso))} min</p>
       {mode}
       <button className="principal" onClick={() => demarrer(s)}>Commencer</button>

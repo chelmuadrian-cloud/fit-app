@@ -17,7 +17,7 @@ const programme = creerProgramme(profil, catalogue(perso))
 programme.seances[0].exercices[0].exercice = 'perso-a1'
 const ouverte = commencer(programme.seances[0], catalogue(perso), [], 'ouverte', 1000)
 const faite = (id: string, debut: number) => terminer(seriefinie(commencer(programme.seances[0], catalogue(perso), [], id, debut), [], debut + 1000), debut + 2000)!
-const complet: Donnees = { profil, programme, perso, encours: ouverte, historique: [faite('a', 1000)], preferences: { mode: 'guide', tempo: 2.5 } }
+const complet: Donnees = { profil, programme, perso, encours: ouverte, historique: [faite('a', 1000)], preferences: { mode: 'guide', tempo: 2.5 }, bilan: 5000 }
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
 })

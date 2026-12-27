@@ -102,7 +102,7 @@ export function enleverSerie(f: SeanceFaite, i: number, k: number): SeanceFaite 
 }
 
 /* ---- Textes ---- */
-export const texteDate = (t: number) => new Date(t).toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+export const texteDate = (t: number) => new Date(t).toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '')
 export const dateCourte = (t: number) => new Date(t).toLocaleDateString('fr-CH', { day: 'numeric', month: 'short', year: '2-digit' })
 export function resumeSeance(f: SeanceFaite): string {
   const n = nombreSeries(f), v = volume(f)

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
-import { catalogue, MUSCLES, type Exercice } from '../donnees/exercices'
+import { catalogue, MUSCLES, pasPoids, type Exercice } from '../donnees/exercices'
+import { conseiller } from '../donnees/coach'
 import { equivalents, nouvelleLigne, texteQuantite } from '../donnees/programme'
 import {
   ajouterSerie, automatique, changerRepos, corriger, derniereFois, derniereNotee, dureeSeance, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, lancerChrono, lancerGuide, mettreEnPause, nombreSeries,
@@ -62,10 +63,6 @@ export function Nombre({ nom, unite, valeur, pas, max, vide, changer }: { nom: s
 }
 
 const choisirPoids = (x: EnCours) => x.lignes[x.i].charge && x.poids === null && x.lignes[x.i].faites.length === 0
-export const pasPoids = (x?: Exercice) => {
-  const m = x?.maison?.[0]?.[0]
-  return m === 'halteres' ? 1 : m === 'kettlebell' ? 2 : 2.5
-}
 export const pasNombre = (u: Exercice['unite'], n: number) => (u === 'rep' ? 1 : u === 's' ? 5 : n >= 200 ? 50 : 5)
 
 export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
@@ -228,7 +225,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
             <li key={y.id}>
               <button onClick={() => {
                 setChoix(false)
-                changer(remplacer(e, nouvelleLigne(y, d.profil!), y, d.historique))
+                changer(remplacer(e, nouvelleLigne(y, d.profil!), y, d.historique, conseiller(nouvelleLigne(y, d.profil!), y, d.historique, Date.now(), cat, d.profil)))
               }}><b>{y.nom}</b><span className="note">{y.muscles.map((m) => MUSCLES[m].toLowerCase()).join(', ') || 'cardio'}</span></button>
             </li>
           ))}
@@ -288,6 +285,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
         {montre[0] ?? montre[1]
           ? <Salle3D lire={lire} nom={l.nom} pret={() => { sallePrete.current = true }} />
           : <div className="consigne"><p>{cat.get(l.exercice)?.consigne}</p></div>}
+        {l.conseil && l.faites.length === 0 && (prep || e.phase === 'repos') && <p className="conseil">{l.conseil.texte}</p>}
         <div className="commandes">
           {attend && <>{poids}<button className="principal" onClick={() => changer(lancerGuide(actuel.current, Date.now()))}>C’est parti</button></>}
           {e.phase === 'serie' && !prep && <button className="invite" onClick={agir}>Tu arrêtes ? Touche l’écran</button>}
@@ -365,6 +363,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
         <p className="serie">{chrono !== null && chrono >= 0 ? `objectif ${texteQuantite(l.min, l.max, 's')}` : UNITES[l.unite]}</p>
       </div>
       {l.charge && <Nombre nom="Poids" unite="kg" valeur={e.poids} pas={pasPoids(cat.get(l.exercice))} max={1000} vide changer={(poids) => changer({ ...actuel.current, poids })} />}
+      {l.conseil && l.faites.length === 0 && <p className="conseil">{l.conseil.texte}</p>}
       <p className="avant">{l.faites.length > 0 ? <>Aujourd’hui : <b>{texteSeries(l.faites, l.unite)}</b></> : avant ? <>La dernière fois : <b>{texteSeries(avant.series, l.unite)}</b></> : l.charge && e.poids === null ? 'Première fois : choisis un poids que tu maîtrises.' : 'Première fois.'}</p>
       <button className="invite" onClick={agir}>{invite}</button>
       <div className="outils">

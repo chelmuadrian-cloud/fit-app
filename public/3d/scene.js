@@ -164,7 +164,7 @@ const dcP=(k,B,o={})=>{const f=B.s=='f',s=ech(B),dy=f?.096:.079,P={nuque:[1,.02,
  B.pose(P);const e=B.w.L.sh,x=f?.345:.405,dx=x-e.x,yh=e.y+Math.sqrt((AB(B)*.985)**2-dx*dx)+.052,yb=e.y+(f?.150:.158),kz=bo(0,1,k),b=[yh+(yb-yh)*k,e.z+.018+(f?.098:.112)*kz];P.barre=b;P.ep=[e.y,e.z,yh];
  P.hand=[1,1].map(()=>({abs:[x,b[0],b[1]],pole:[1,-.55,.42],pal:[0,-.12,1],g:1,kn:[1,0,0],shr:.15,curl:.95}));return P};
 const banc=()=>{const g=new T.Group();g.add(Bx(.30,.075,1.22,cuir,[0,HB-.0375,-.475],null,.02),Bx(.26,.014,1.16,turq,[0,HB-.083,-.475]),Bx(.06,.05,1.14,acier,[0,HB-.115,-.475]));for(const z of[-.02,-.95])g.add(Bx(.06,HB-.13,.06,acier,[0,(HB-.13)/2,z]),Bx(.46,.045,.06,acier,[0,.0225,z]));return fondre(g)};
-MOUV.dc={mu:[['pec'],['tri','dav'],['abd','dor']],dur:DP.T*1000,D:DP,vue:[56,.68,4.75,15,-.20,1.0],lache:1,at(ph,B,tm=0){const t=(ph%1)*DP.T,k=courseDe(DP,t);return dcP(k,B,{br:.4+.6*souffleDe(DP,t),eff:effortDe(DP,t)})},
+MOUV.dc={mu:[['pec'],['tri','dav'],['abd','dor']],dur:DP.T*1000,D:DP,vue:[56,.68,5.05,15,-.24,1.10,.10],lache:1,at(ph,B,tm=0){const t=(ph%1)*DP.T,k=courseDe(DP,t);return dcP(k,B,{br:.4+.6*souffleDe(DP,t),eff:effortDe(DP,t)})},
  park(B){return solo(B,'dcp',()=>{const e=dcP(0,B).ep;return[e[2]-.050,e[1]-.115]})},
  repos(B,tm=0){const f=B.s=='f',P=dcP(0,B,{br:.5+.5*Math.sin(tm*1.6)}),e=P.ep;P.barre=this.park(B);P.eff=.1;P.hand=[1,1].map(()=>({abs:[.075,e[0]+(f?.082:.090),e[1]+(f?.30:.345)],pole:[1,.05,-.1],pal:[0,-1,.1],curl:.16}));return P},
  prise(B){const a=dcP(0,B),b=this.park(B);a.barre=b;a.hand=a.hand.map(h=>({...h,abs:[h.abs[0],b[0],b[1]]}));return[[0,this.repos(B)],[.55,a],[1,this.at(0,B)]]},pr:(P,K,B)=>{const b=MOUV.dc.park(B);return[tenir(barre()),[banc(),()=>{}],[montants(b[0],b[1],.50),()=>{}]]}};

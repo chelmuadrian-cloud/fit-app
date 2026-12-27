@@ -70,6 +70,9 @@ export const pasNombre = (u: Exercice['unite'], n: number) => (u === 'rep' ? 1 :
 
 export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
   const cat = catalogue(d.perso)
+  // tant que le poids de départ se choisit, rien ne part tout seul : il faut toucher « C'est parti »
+  const attente = useRef<number | null>(null)
+  if (e.phase === 'serie' && e.chrono === null && choisirPoids(e)) attente.current = e.i
   const [t, setT] = useState(Date.now())
   const [sonRelance, setSonRelance] = useState(0)
   const [choix, setChoix] = useState(false)
@@ -119,7 +122,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
       // tout s'enchaîne, sauf la toute première fois : il faut d'abord choisir un poids
       if (x.chrono === null) {
         const salleEnCours = mouvement(z.exercice) && !sallePrete.current && m - arrivee.current < 20_000
-        return choisirPoids(x) || salleEnCours ? undefined : changer(lancerGuide(x, m))
+        return choisirPoids(x) || attente.current === x.i || salleEnCours ? undefined : changer(lancerGuide(x, m))
       }
       if (fin !== null && m >= fin) {
         navigator.vibrate?.([150, 100, 150])
@@ -262,7 +265,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
     // une distance : pas de bips ni de décompte, la personne dit quand elle arrive
     const distance = e.phase === 'serie' && l.unite === 'm'
     const prep = !distance && e.phase === 'serie' && (e.chrono === null || t < e.chrono)
-    const attend = !distance && e.phase === 'serie' && e.chrono === null && choisirPoids(e)
+    const attend = !distance && e.phase === 'serie' && e.chrono === null && attente.current === e.i
     const fait = note ? e.lignes[note.i] : l
     // pendant le repos, il finit l'exercice fait puis montre le suivant
     const montre = [e.phase === 'repos' ? mouvement(fait.exercice) : null, mouvement(l.exercice)]
@@ -294,7 +297,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
           : <div className="consigne"><p>{cat.get(l.exercice)?.consigne}</p></div>}
         {l.conseil && l.faites.length === 0 && (prep || e.phase === 'repos') && <p className="conseil">{l.conseil.texte}</p>}
         <div className="commandes">
-          {attend && <>{poids}<button className="principal" onClick={() => changer(lancerGuide(actuel.current, Date.now()))}>C’est parti</button></>}
+          {attend && <>{poids}<button className="principal" onClick={() => { attente.current = null; changer(lancerGuide(actuel.current, Date.now())) }}>C’est parti</button></>}
           {distance && poids}
           {e.phase === 'serie' && !prep && <button className="invite" onClick={agir}>{distance ? 'Distance finie ? Touche l’écran' : 'Tu arrêtes ? Touche l’écran'}</button>}
           {e.phase === 'repos' && (

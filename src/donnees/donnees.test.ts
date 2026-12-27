@@ -17,7 +17,8 @@ const programme = creerProgramme(profil, catalogue(perso))
 programme.seances[0].exercices[0].exercice = 'perso-a1'
 const ouverte = commencer(programme.seances[0], catalogue(perso), [], 'ouverte', 1000)
 const faite = (id: string, debut: number) => terminer(seriefinie(commencer(programme.seances[0], catalogue(perso), [], id, debut), [], debut + 1000), debut + 2000)!
-const complet: Donnees = { profil, programme, perso, encours: ouverte, historique: [faite('a', 1000)], preferences: { mode: 'guide', tempo: 2.5 }, bilan: 5000 }
+const complet: Donnees = { profil, programme, perso, encours: ouverte, historique: [faite('a', 1000)], preferences: { mode: 'guide', tempo: 2.5 }, bilan: 5000,
+  boutique: { achats: [{ id: 'gourde', prix: 20, le: 9000 }], haut: 'haut-noir', bas: 'bas-noir' }, photo: { cle: 'x', image: 'data:image/jpeg;base64,AA' } }
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
 })
@@ -112,6 +113,14 @@ describe('sauvegarde', () => {
     expect(r).toMatchObject({ sauvegarde: { profil, programme: null, perso: [], historique: [] } })
     const s2 = lireSauvegarde(JSON.stringify({ app: 'fit-app', format: 2, creeLe: '2026-12-27T18:00:00.000Z', profil, programme, perso }))
     expect(s2).toMatchObject({ sauvegarde: { programme, historique: [] } })
+  })
+  it('relit le format 3, sans achats ni séries prévues, et garde l’image hors du fichier', () => {
+    const { boutique: _, ...ancienne } = creerSauvegarde(complet)
+    const r = lireSauvegarde(JSON.stringify({ ...ancienne, format: 3 }))
+    expect(r).toMatchObject({ sauvegarde: { historique: complet.historique, boutique: { achats: [], haut: 'haut-noir' } } })
+    expect(creerSauvegarde(complet)).not.toHaveProperty('photo')
+    const f = { ...complet.historique[0], prevu: { series: 12, jours: 3 } }
+    expect(lireSauvegarde(JSON.stringify(creerSauvegarde({ ...complet, historique: [f] })))).toMatchObject({ sauvegarde: { historique: [f] } })
   })
   it('refuse les autres fichiers avec un message clair', () => {
     const s = creerSauvegarde(complet)

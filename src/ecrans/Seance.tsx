@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { catalogue, MUSCLES, pasPoids, type Exercice } from '../donnees/exercices'
+import { decor, gains, REFUS } from '../donnees/boutique'
 import { conseiller } from '../donnees/coach'
 import { equivalents, nouvelleLigne, texteQuantite } from '../donnees/programme'
 import {
@@ -145,7 +146,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
   }, [changer])
 
   const finir = async () => {
-    const f = terminer(actuel.current, Date.now())
+    const f = terminer(actuel.current, Date.now(), d.profil?.jours)
     try {
       await enregistrer(f ? { encours: null, seances: [f] } : { encours: null })
       aller(f ? `seance/fin/${f.id}` : 'programme')
@@ -263,7 +264,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
     const lire = (): Etat3D => {
       const x = actuel.current, m = Date.now()
       const depuis = derniereNotee(x)?.serie.le ?? m
-      const commun = { id: montre[0] ?? montre[1]!, perso: d.profil?.personnage === 'femme' ? 'f' as const : 'h' as const, tempo }
+      const commun = { id: montre[0] ?? montre[1]!, perso: d.profil?.personnage === 'femme' ? 'f' as const : 'h' as const, tempo, ...decor(d.boutique) }
       if (x.phase === 'repos') return { ...commun, phase: 'repos', suivant: montre[1], t: montre[0] ? (m - depuis) / 1000 : 99, reste: (x.finRepos - m) / 1000 }
       const dans = x.chrono === null ? 99 : (x.chrono - m) / 1000
       return dans > 0 ? { ...commun, phase: 'prep', t: 0, reste: dans } : { ...commun, phase: 'serie', t: -dans, reste: 0 }
@@ -409,8 +410,9 @@ export function Ressentis({ f, changer }: { f: SeanceFaite; changer: (f: SeanceF
   )
 }
 
-export function FinSeance({ f, enregistrer }: { f: SeanceFaite; enregistrer: (x: Ecriture) => Promise<void> }) {
+export function FinSeance({ f, historique, enregistrer }: { f: SeanceFaite; historique: SeanceFaite[]; enregistrer: (x: Ecriture) => Promise<void> }) {
   const v = volume(f)
+  const g = gains(historique).get(f.id)!
   return (
     <main>
       <div className="contenu">
@@ -419,6 +421,17 @@ export function FinSeance({ f, enregistrer }: { f: SeanceFaite; enregistrer: (x:
         <section className="bloc">
           <h2 id="ressenti">C’était comment ?</h2>
           <Ressentis f={f} changer={(x) => { enregistrer({ seances: [x] }).catch(() => {}) }} />
+        </section>
+        <section className="carte">
+          <h2>{g.total ? `+${g.total} points` : 'Séance gardée'}</h2>
+          {g.refus ? <p>{REFUS[g.refus]}</p> : (
+            <dl>
+              <div><dt>Séance finie</dt><dd>{g.seance}</dd></div>
+              <div><dt>Séries</dt><dd>{g.series}</dd></div>
+              {g.records > 0 && <div><dt>Records</dt><dd>{g.records}</dd></div>}
+              {g.semaine > 0 && <div><dt>Semaine tenue</dt><dd>{g.semaine}</dd></div>}
+            </dl>
+          )}
         </section>
         <section className="carte">
           <dl>

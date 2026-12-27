@@ -16,7 +16,7 @@ export function lirePreferences(x: unknown): Preferences {
 export type Serie = { poids: number | null; nombre: number; le: number }
 export type ExerciceFait = { exercice: string; nom: string; unite: Exercice['unite']; series: Serie[] }
 export type Ressenti = 'facile' | 'juste' | 'dur'
-export type SeanceFaite = { id: string; seance: string; nom: string; debut: number; fin: number; ressenti: Ressenti | null; exercices: ExerciceFait[] }
+export type SeanceFaite = { id: string; seance: string; nom: string; debut: number; fin: number; ressenti: Ressenti | null; exercices: ExerciceFait[]; prevu?: { series: number; jours: number } }
 
 type LigneEnCours = Ligne & { nom: string; unite: Exercice['unite']; charge: boolean; faites: Serie[]; passe: boolean; conseil?: Conseil | null }
 /**
@@ -213,12 +213,12 @@ export const nombreSeries = (x: { exercices: ExerciceFait[] }) => x.exercices.re
 export const faitesEnCours = (e: EnCours) => e.lignes.reduce((n, l) => n + l.faites.length, 0)
 
 /** null si aucune série n'est notée : il n'y a rien à garder. */
-export function terminer(e: EnCours, t: number): SeanceFaite | null {
+export function terminer(e: EnCours, t: number, jours?: number): SeanceFaite | null {
   const exercices = e.lignes.filter((l) => l.faites.length).map((l) => ({ exercice: l.exercice, nom: l.nom, unite: l.unite, series: l.faites }))
   if (!exercices.length) return null
   const derniere = derniereNotee(e)!.serie.le
   // séance laissée ouverte : la fin est celle de la dernière série
-  return { id: e.id, seance: e.seance, nom: e.nom, debut: e.debut, fin: t - derniere > TROU_MAX ? derniere : t, ressenti: null, exercices }
+  return { id: e.id, seance: e.seance, nom: e.nom, debut: e.debut, fin: t - derniere > TROU_MAX ? derniere : t, ressenti: null, exercices, ...(jours && { prevu: { series: e.lignes.reduce((n, l) => n + l.series, 0), jours } }) }
 }
 
 export function dureeSeance(f: SeanceFaite): number {
@@ -256,7 +256,8 @@ export function lireSeanceFaite(x: unknown): SeanceFaite | null {
     if (!series || !texte(e.exercice) || !texte(e.nom) || !unite(e.unite)) return null
     exercices.push({ exercice: e.exercice, nom: e.nom, unite: e.unite, series })
   }
-  return { id: f.id, seance: f.seance, nom: f.nom, debut: f.debut, fin: f.fin, ressenti: f.ressenti, exercices }
+  const prevu = f.prevu && nombre(f.prevu.series, 1, 1000) && nombre(f.prevu.jours, 1, 7) ? f.prevu : null
+  return { id: f.id, seance: f.seance, nom: f.nom, debut: f.debut, fin: f.fin, ressenti: f.ressenti, exercices, ...(prevu && { prevu: { series: prevu.series, jours: prevu.jours } }) }
 }
 
 /* ---- Textes ---- */

@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react'
+import type { Donnees, Ecriture } from '../donnees/base'
+import { acheter, decor, ETOILES, etoiles, HABITS, OBJETS, POINTS, porter, possede, solde, totalGagne, type Article, type Boutique as Achats, type Habit } from '../donnees/boutique'
+import { ouvrirScene } from '../scene3d'
+
+const BASE = import.meta.env.BASE_URL
+/** À changer quand la 3D de la salle change : les images gardées sont alors refaites. */
+const VERSION_IMAGE = 1
+const n = (x: number) => x.toLocaleString('fr-CH')
+export const texteEtoiles = (k: number) => `${k} étoile${k > 1 ? 's' : ''} sur 5`
+
+export function Etoiles({ total }: { total: number }) {
+  const k = etoiles(total)
+  return (
+    <span className="etoiles" role="img" aria-label={texteEtoiles(k)}>
+      {[1, 2, 3, 4, 5].map((i) => <svg key={i} viewBox="0 0 24 24" className={i <= k ? 'pleine' : ''}><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.5 1.2 6.4L12 17.3l-5.7 3.1 1.2-6.4L2.8 9.500l6.400-.8z" /></svg>)}
+    </span>
+  )
+}
+
+/** La salle en image. La 3D ne travaille qu'après un achat ; l'image est ensuite gardée sur le téléphone. */
+export function VueSalle({ d, ecrire, titre }: { d: Donnees; ecrire: (x: Ecriture) => void; titre: string }) {
+  const x = decor(d.boutique)
+  const perso = d.profil?.personnage === 'femme' ? 'f' : 'h'
+  const vide = d.boutique.achats.length === 0
+  const cle = JSON.stringify([VERSION_IMAGE, perso, x])
+  const [echec, setEchec] = useState('')
+  const aJour = vide || d.photo?.cle === cle
+  useEffect(() => {
+    if (aJour || echec === cle) return
+    let parti = false
+    // plusieurs achats à la suite ne donnent qu'une image
+    new Promise((ok) => setTimeout(ok, 700))
+      .then(() => (parti ? null : ouvrirScene()))
+      .then((s) => (parti || !s ? '' : s.photo({ perso, ...x }, 1100, 900)))
+      .then((image) => { if (!parti && image) ecrire({ photo: { cle, image } }) })
+      .catch((e) => {
+        console.warn('fit-app : image de la salle impossible', e)
+        if (!parti) setEchec(cle)
+      })
+    return () => { parti = true }
+  }, [cle, aJour, echec])
+  const image = vide || !d.photo ? `${BASE}salle-vide.webp` : d.photo.image
+  return (
+    <div className="salle">
+      <img src={image} alt={vide ? 'Ta salle, encore vide' : `Ta salle avec : ${[...OBJETS.filter((o) => possede(d.boutique, o.id)).map((o) => o.nom.toLowerCase()), 'ton personnage'].join(', ')}`} />
+      <h1>{titre}</h1>
+      {!aJour && <p role="status">{echec === cle ? 'L’image n’a pas pu être refaite. Tes achats sont bien gardés.' : 'Installation…'}</p>}
+    </div>
+  )
+}
+
+/** Les points à dépenser et les étoiles, avec ce qui manque pour la suivante. */
+export function Bourse({ d }: { d: Donnees }) {
+  const total = totalGagne(d.historique), suivante = ETOILES[etoiles(total)]
+  return (
+    <section className="carte bourse">
+      <div><b>{n(solde(d.historique, d.boutique))}</b><span>points à dépenser</span></div>
+      <div><Etoiles total={total} /><span className="note">{suivante ? `Encore ${n(suivante - total)} points pour la suivante` : 'Toutes les étoiles'}</span></div>
+    </section>
+  )
+}
+
+export function Boutique({ d, ecrire }: { d: Donnees; ecrire: (x: Ecriture, annulable?: { texte: string; refaire: Ecriture }) => void }) {
+  const b = d.boutique, points = solde(d.historique, b)
+  const changer = (suite: Achats, texte?: string) => suite !== b && ecrire({ boutique: suite }, texte ? { texte, refaire: { boutique: b } } : undefined)
+  const bouton = (x: Article, nom: string) => {
+    const manque = x.prix - points
+    return manque > 0
+      ? <span className="manque">Encore {n(manque)}</span>
+      : <button aria-label={`Acheter ${nom} pour ${x.prix} points`} onClick={() => changer(acheter(b, x, d.historique, Date.now()), `${nom[0].toUpperCase()}${nom.slice(1)}\u00a0: acheté.`)}>Acheter</button>
+  }
+  const rayon = (ou: Habit['ou'], titre: string) => (
+    <section className="bloc">
+      <h2>{titre}</h2>
+      <ul className="articles">
+        {HABITS.filter((x) => x.ou === ou).map((x) => (
+          <li key={x.id}>
+            <Vetement x={x} />
+            <span><b>{x.nom}</b>{!possede(b, x.id) && <span className="note">{x.prix}{'\u00a0'}points</span>}</span>
+            {b[ou] === x.id ? <span className="acquis">Porté</span> : possede(b, x.id) ? <button className="doux" aria-label={`Porter ${x.nom.toLowerCase()}`} onClick={() => changer(porter(b, x))}>Porter</button> : bouton(x, `${ou} ${x.nom.toLowerCase()}`)}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+  return (
+    <>
+      <VueSalle d={d} ecrire={ecrire} titre="Boutique" />
+      <div className="contenu">
+        <Bourse d={d} />
+        <section className="bloc">
+          <h2>Pour ta salle</h2>
+          <ul className="articles">
+            {OBJETS.map((x) => (
+              <li key={x.id}>
+                <img src={`${BASE}boutique/${x.id}.webp`} alt="" width="64" height="64" />
+                <span><b>{x.nom}</b>{!possede(b, x.id) && <span className="note">{x.prix}{'\u00a0'}points</span>}</span>
+                {possede(b, x.id) ? <span className="acquis">Installé</span> : bouton(x, x.nom.toLowerCase())}
+              </li>
+            ))}
+          </ul>
+        </section>
+        {rayon('haut', 'Haut')}
+        {rayon('bas', 'Bas')}
+        <section className="carte">
+          <h2>Gagner des points</h2>
+          <dl>
+            <div><dt>Séance finie</dt><dd>{POINTS.seance}</dd></div>
+            <div><dt>Série faite</dt><dd>{POINTS.serie}</dd></div>
+            <div><dt>Record battu</dt><dd>{POINTS.record}</dd></div>
+            <div><dt>Semaine tenue<small>tous tes jours prévus</small></dt><dd>{POINTS.semaine}</dd></div>
+          </dl>
+          <p className="note">Une séance compte si elle dure au moins 15 minutes, avec la moitié des séries prévues. Une seule par jour.</p>
+        </section>
+        <a className="secondaire" href="#/salle">Retour à ma salle</a>
+      </div>
+    </>
+  )
+}
+
+function Vetement({ x }: { x: Habit }) {
+  return (
+    <svg className="vetement" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill={x.couleur} d={x.ou === 'haut' ? 'M15 7c0 8 5 11 9 11s9-3 9-11l5 2c-1 7 0 11 2 14l-2 1v17H10V24l-2-1c2-3 3-7 2-14z' : 'M12 8h24l3 31-12 1-3-17-3 17-12-1z'} />
+      <path className="bord" d={x.ou === 'haut' ? 'M10 41h28' : 'M12 10h24'} />
+    </svg>
+  )
+}

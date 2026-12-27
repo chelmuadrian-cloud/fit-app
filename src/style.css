@@ -12,9 +12,11 @@ h1, h2, p, ol, dl, dd { margin: 0; }
 h1, h2 { font-family: var(--titre); font-weight: 700; line-height: 1.12; letter-spacing: -0.015em; }
 h1 { font-size: 34px; }
 h2 { font-size: 21px; }
-.salle { height: clamp(300px, 54dvh, 560px); background: center 60% / cover no-repeat var(--profond); position: relative; }
-.salle::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0b1f33d9, #0b1f3300 26%, #11283e00 78%, #11283e); }
-.salle h1 { position: relative; z-index: 1; padding: calc(18px + env(safe-area-inset-top)) 20px 0; }
+.salle { position: relative; background: var(--profond); }
+.salle img { display: block; width: 100%; aspect-ratio: 11 / 9; object-fit: cover; }
+.salle::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0b1f33d9, #0b1f3300 26%, #11283e00 84%, #11283e); }
+.salle h1 { position: absolute; z-index: 1; inset: calc(18px + env(safe-area-inset-top)) 20px auto; }
+.salle p { position: absolute; z-index: 1; inset: auto 20px 18px; width: fit-content; margin: auto; padding: 6px 16px; border-radius: 14px; background: var(--profond); text-align: center; font-weight: 600; }
 .contenu { padding: calc(20px + env(safe-area-inset-top)) 20px 28px; display: grid; gap: 18px; }
 .salle + .contenu { padding-top: 8px; }
 .intro { font-size: 19px; max-width: 34ch; }
@@ -126,7 +128,7 @@ input[aria-invalid='true'] { border-color: #ffb4a8; }
 select { appearance: none; padding-right: 46px; background: var(--profond) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9bfcf' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 14px center / 20px; }
 input[type='search'] { appearance: none; }
 input::placeholder { color: var(--doux); }
-@media (max-width: 350px) { .reglages { padding: 0 12px; } .compteur > span { font-size: 15px; } .compteur small { font-size: 14px; } .compteur { grid-template-columns: 1fr 48px 66px 48px; } .compteur button { width: 48px; } .compteur output { font-size: 16px; } .puces button { font-size: 15px; } h1 { font-size: 30px; } .salle { background-position: center top; } }
+@media (max-width: 350px) { .reglages { padding: 0 12px; } .compteur > span { font-size: 15px; } .compteur small { font-size: 14px; } .compteur { grid-template-columns: 1fr 48px 66px 48px; } .compteur button { width: 48px; } .compteur output { font-size: 16px; } .puces button { font-size: 15px; } h1 { font-size: 30px; } }
 
 /* séance */
 .depart { display: grid; gap: 10px; }
@@ -200,6 +202,28 @@ dd { text-align: right; }
 .rappel { color: var(--profond); background: var(--jaune); text-decoration: none; gap: 2px; }
 .rappel b { font: 700 21px/1.2 var(--titre); }
 .bloc .principal + .secondaire, .bloc .secondaire + .secondaire { margin-top: 6px; }
+
+/* points et boutique */
+.bourse { grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+.bourse > div { display: grid; gap: 4px; line-height: 1.3; }
+.bourse > div + div { justify-items: end; text-align: right; }
+.bourse b { font: 700 36px/1 var(--titre); color: var(--jaune); }
+.etoiles { display: flex; gap: 3px; height: 36px; align-items: center; }
+.etoiles svg { width: 24px; height: 24px; fill: none; stroke: #5f8199; stroke-width: 1.8; stroke-linejoin: round; }
+.etoiles .pleine { fill: var(--jaune); stroke: var(--jaune); }
+.articles { list-style: none; margin: 0; padding: 0 14px; background: var(--carte); border-radius: 16px; }
+.articles li { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; min-height: 84px; padding: 10px 0; }
+.articles li + li { border-top: 1px solid #2f5675; }
+.articles li > span:nth-child(2) { display: grid; line-height: 1.35; }
+.articles img, .vetement { display: block; width: 64px; height: 64px; border-radius: 14px; background: #14304a; }
+.vetement { padding: 8px; }
+.vetement path { filter: brightness(1.35); stroke: #6f8ba0; stroke-width: 1; stroke-linejoin: round; }
+.vetement .bord { fill: none; filter: none; stroke: var(--turquoise); stroke-width: 2; }
+.articles button { font: 700 16px 'DM Sans Variable', system-ui, sans-serif; min-height: 48px; min-width: 96px; padding: 4px 14px; border: 0; border-radius: 14px; background: var(--jaune); color: var(--profond); cursor: pointer; }
+.articles .doux { background: #2a5478; color: var(--encre); }
+.manque, .acquis { min-width: 96px; text-align: center; color: var(--doux); font-weight: 600; }
+.acquis { color: var(--turquoise); }
+@media (max-width: 350px) { .bourse { grid-template-columns: 1fr; } .bourse > div + div { justify-items: start; text-align: left; } .articles li { grid-template-columns: 52px 1fr auto; gap: 10px; } .articles img, .vetement { width: 52px; height: 52px; } .articles button, .manque, .acquis { min-width: 84px; padding: 4px 10px; } }
 
 /* séance guidée */
 .guide { padding: 0; gap: 0; }

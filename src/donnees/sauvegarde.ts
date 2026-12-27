@@ -1,11 +1,11 @@
 import { lireDonnees, type Donnees } from './base'
 
-/** 1 : profil. 2 : programme et exercices ajoutés. 3 : séances faites. */
-export const FORMAT = 3
-export type Sauvegarde = { app: 'fit-app'; format: number; creeLe: string } & Omit<Donnees, 'encours' | 'preferences' | 'bilan'>
+/** 1 : profil. 2 : programme et exercices ajoutés. 3 : séances faites. 4 : achats et habits. */
+export const FORMAT = 4
+export type Sauvegarde = { app: 'fit-app'; format: number; creeLe: string } & Omit<Donnees, 'encours' | 'preferences' | 'bilan' | 'photo'>
 
-export const creerSauvegarde = (d: Omit<Donnees, 'encours' | 'preferences' | 'bilan'>, maintenant = new Date()): Sauvegarde => ({
-  app: 'fit-app', format: FORMAT, creeLe: maintenant.toISOString(), profil: d.profil, programme: d.programme, perso: d.perso, historique: d.historique,
+export const creerSauvegarde = (d: Omit<Donnees, 'encours' | 'preferences' | 'bilan' | 'photo'>, maintenant = new Date()): Sauvegarde => ({
+  app: 'fit-app', format: FORMAT, creeLe: maintenant.toISOString(), profil: d.profil, programme: d.programme, perso: d.perso, historique: d.historique, boutique: d.boutique,
 })
 
 export function nomFichier(d: Date): string {

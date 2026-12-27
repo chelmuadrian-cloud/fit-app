@@ -55,8 +55,9 @@ export function Bourse({ d }: { d: Donnees }) {
   const total = totalGagne(d.historique), suivante = ETOILES[etoiles(total)]
   return (
     <section className="carte bourse">
-      <div><b>{n(solde(d.historique, d.boutique))}</b><span>points à dépenser</span></div>
-      <div><Etoiles total={total} /><span className="note">{suivante ? `Encore ${n(suivante - total)} points pour la suivante` : 'Toutes les étoiles'}</span></div>
+      <p><b>{n(solde(d.historique, d.boutique))}</b> points</p>
+      <Etoiles total={total} />
+      <p className="note">{suivante ? `Prochaine étoile dans ${n(suivante - total)} points` : 'Toutes les étoiles sont à toi'}</p>
     </section>
   )
 }

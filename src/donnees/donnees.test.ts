@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { appliquer, charger, enregistrer, MIGRATIONS, ouvrir, VIDE, type Donnees } from './base'
+import { appliquer, charger, enregistrer, MIGRATIONS, ouvrir, VIDE, type Donnees, toutEffacer } from './base'
 import { catalogue, type Perso } from './exercices'
 import { lireBut, lireProfil, texteBut, type Profil } from './profil'
 import { creerProgramme } from './programme'
@@ -80,6 +80,14 @@ describe('stockage', () => {
     expect((await charger()).historique.map((f) => f.id)).toEqual(['a'])
     expect(appliquer({ ...VIDE, historique: d.historique }, { supprimer: ['a'] }).historique.map((f) => f.id)).toEqual(['b'])
     expect(appliquer({ ...VIDE, historique: [faite('a', 1000)] }, { seances: [faite('b', 5000)] }).historique).toHaveLength(2)
+  })
+  it('remet tout à zéro, puis repart comme une app neuve', async () => {
+    await enregistrer(complet as Parameters<typeof enregistrer>[0])
+    await enregistrer({ seances: complet.historique })
+    await toutEffacer()
+    expect(await charger()).toEqual(VIDE)
+    await enregistrer({ profil })
+    expect((await charger()).profil).toEqual(profil)
   })
   it('garde le dernier de plusieurs changements très rapides', async () => {
     await Promise.all([2, 3, 4, 5, 6].map((j) => enregistrer({ profil: { ...profil, jours: j as Profil['jours'] } })))

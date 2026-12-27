@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { appliquer, charger, enregistrer as garder, type Donnees, type Ecriture } from './donnees/base'
+import { appliquer, charger, enregistrer as garder, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
 import { bilanDu, conseiller } from './donnees/coach'
 import { catalogue } from './donnees/exercices'
 import { lireProfil, type Brouillon } from './donnees/profil'
@@ -8,7 +8,7 @@ import { creerProgramme, minutes, nouvelId, type Ligne, type Programme as Prog, 
 import { commencer, prochaine } from './donnees/seance'
 import { Bourse, Boutique, VueSalle } from './ecrans/Boutique'
 import { installee, Installer } from './ecrans/Installer'
-import { Moi } from './ecrans/Moi'
+import { Effacer, Moi } from './ecrans/Moi'
 import { Programme } from './ecrans/Programme'
 import { Progres } from './ecrans/Progres'
 import { Trophees } from './ecrans/Trophees'
@@ -138,6 +138,13 @@ export function App() {
       </>
     )
   }
+  const effacer = async () => {
+    await toutEffacer()
+    brouillon.current = {}
+    setAnnulable(null)
+    setD(VIDE)
+    aller('salle')
+  }
   const ecrire = (x: Ecriture, a?: { texte: string; refaire: Ecriture }) => {
     // l'image de la salle se garde toute seule : elle n'efface pas un « Annuler » en cours
     if (!x.photo) setAnnulable(a ?? null)
@@ -164,7 +171,8 @@ export function App() {
         {ecran === 'progres' && (
           <Progres d={d} page={('page' in lieu && lieu.page) || []} ecrire={ecrire} />
         )}
-        {ecran === 'moi' && <Moi d={d} pret={pret} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} />}
+        {ecran === 'moi' && 'page' in lieu && lieu.page && <Effacer d={d} effacer={effacer} />}
+        {ecran === 'moi' && !('page' in lieu && lieu.page) && <Moi d={d} pret={pret} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} />}
       </main>
       {annulable && (
         <div className="annuler" role="status">
@@ -209,16 +217,17 @@ function Depart({ d, demarrer, mode }: { d: Donnees; demarrer: (s: Seance) => vo
 }
 
 function Salle({ d, depart, ecrire }: { d: Donnees; depart: ReactNode; ecrire: (x: Ecriture) => void }) {
+  // avec un profil, tout tient sur un écran : l'image prend la place qui reste
   return (
-    <>
+    <div className={d.profil ? 'une-page' : ''}>
       <VueSalle d={d} ecrire={ecrire} titre="Ma salle" />
       <div className="contenu">
         {!d.profil && <p className="intro">Ta salle est vide. Elle se remplira avec tes séances.</p>}
         {d.profil && depart}
         {d.profil && <><Bourse d={d} /><div className="deux"><a className="secondaire" href="#/salle/boutique">Boutique</a><a className="secondaire" href="#/salle/trophees">Trophées</a></div></>}
-        {!installee() && <Installer />}
+        {!d.profil && !installee() && <Installer />}
         {!d.profil && <a className="principal" href="#/questions/1">Commencer</a>}
       </div>
-    </>
+    </div>
   )
 }

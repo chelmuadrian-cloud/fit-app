@@ -17,7 +17,7 @@
 | 9 | Mur des champions | en ligne |
 | 10 | Animations : squat barre, développé couché, soulevé de terre, tractions, rowing haltères, fentes | en ligne |
 | 11 | Les 46 exercices du catalogue animés, durées et distances comprises | en ligne |
-| 12 | Retouches selon les retours | à faire |
+| 12 | Retouches selon les retours | en cours |
 
 Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. Les autres s'ajoutent par petits groupes.
 
@@ -33,6 +33,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Mouvements avec matériel (`scene.js`) : `at` la répétition, `repos` la posture entre les séries, `prise` les étapes pour s'installer, `vue` le cadrage, `tire:1` si l'exercice commence par l'effort. Dans ce cas la note haute sonne au départ (`commenceParLEffort` dans `scene3d.ts`). Fentes : une répétition par jambe, en alternant.
 - Trophées (`src/donnees/trophees.ts`) : recalculés depuis les séances qui rapportent des points, avec la date de la séance qui les donne. Le temps ne les retire jamais ; corriger ou supprimer une séance peut les changer. Seuls les buts précis atteints sont enregistrés, car le but peut changer ensuite.
 - Partage : une image créée sur le téléphone (salle, chiffres, trophées), sans nom.
+- Retours du 27 décembre 2026 (téléphone Android, 385 px de large) : Ma salle tient sur un écran (l'image prend la place qui reste) ; en Guidé, rien ne part avant « C'est parti » quand on choisit le premier poids ; bandeau de mise à jour plus petit ; « Remettre l'app à zéro » dans Moi, avec écran de confirmation et sauvegarde proposée.
 - Boutique : prix fixes, prix payé gardé avec l'achat. Un achat n'est jamais retiré, même à la restauration ; « Annuler » reste possible 15 secondes. Identifiants des articles : ne jamais les changer.
 - Ma salle est une image refaite par la 3D après un achat, puis gardée sur le téléphone, hors sauvegarde (changer `VERSION_IMAGE` si la 3D de la salle change). Nouvel objet : une entrée dans `OBJETS` de `scene.js`, une dans `boutique.ts`, une image dans `public/boutique`.
 - Sauvegarde : un fichier JSON (format 5 depuis l'étape 9, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.

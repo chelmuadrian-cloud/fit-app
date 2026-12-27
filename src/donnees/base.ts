@@ -110,6 +110,15 @@ export function enregistrer({ seances, supprimer, ...x }: Ecriture): Promise<voi
   return suite
 }
 
+/** Remet l'app à zéro : profil, programme, séances, achats, trophées. Rien ne reste sur le téléphone. */
+export function toutEffacer(): Promise<void> {
+  const suite = file.then(() => avec('readwrite', async (r, s) => {
+    await Promise.all([attendre(r.clear()), attendre(s.clear())])
+  }))
+  file = suite.catch(() => {})
+  return suite
+}
+
 /** L'état de l'app après une écriture. */
 export function appliquer(d: Donnees, { seances = [], supprimer = [], ...x }: Ecriture): Donnees {
   if (!seances.length && !supprimer.length) return { ...d, ...x }

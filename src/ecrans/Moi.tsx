@@ -35,6 +35,34 @@ export function Moi({ d, pret, enregistrer }: Props) {
           <div><dt>Version</dt><dd>{__VERSION__}</dd></div>
         </dl>
       </section>
+      {(profil || d.historique.length > 0) && <a className="secondaire danger" href="#/moi/effacer">Remettre l’app à zéro</a>}
+    </div>
+  )
+}
+
+/** L'écran de confirmation : ce qui part, une sauvegarde proposée, et un seul bouton rouge. */
+export function Effacer({ d, effacer }: { d: Donnees; effacer: () => Promise<void> }) {
+  const [message, setMessage] = useState('')
+  const [erreur, setErreur] = useState('')
+  const n = d.historique.length, a = d.boutique.achats.length
+  return (
+    <div className="contenu page">
+      <a className="retour" href="#/moi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Moi</a>
+      <h1>Tout effacer{'\u00a0'}?</h1>
+      <p>L’app repart comme à la première ouverture.</p>
+      <section className="carte">
+        <dl>
+          <div><dt>Profil et programme</dt><dd>effacés</dd></div>
+          <div><dt>Séances et trophées</dt><dd>{n ? `${n} séance${n > 1 ? 's' : ''}` : 'aucune séance'}</dd></div>
+          <div><dt>Points et achats</dt><dd>{a ? `${a} achat${a > 1 ? 's' : ''}` : 'aucun achat'}</dd></div>
+        </dl>
+      </section>
+      <p className="attention">Impossible de revenir en arrière, sauf avec une sauvegarde.</p>
+      {message && <p role="status" className="reussi">{message}</p>}
+      {erreur && <p role="alert" className="erreur">{erreur}</p>}
+      {d.profil && <button className="secondaire" onClick={async () => setMessage(await donnerFichier(d))}>Sauvegarder d’abord</button>}
+      <button className="principal rouge" onClick={() => effacer().catch(() => setErreur('L’effacement n’a pas marché. Rien n’a été effacé, réessaie.'))}>Tout effacer</button>
+      <a className="secondaire" href="#/moi">Annuler</a>
     </div>
   )
 }

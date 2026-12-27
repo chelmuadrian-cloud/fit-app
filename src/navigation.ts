@@ -8,7 +8,7 @@ export const ECRANS = [
 export type Ecran = (typeof ECRANS)[number]['id']
 
 /** questions : le parcours du début. modifier : une seule question, ouverte depuis Moi. */
-export type Lieu = { ecran: Ecran; page?: string[] } | { questions: number } | { modifier: number }
+export type Lieu = { ecran: Ecran; page?: string[] } | { seance: 'encours' } | { fin: string } | { questions: number } | { modifier: number }
 
 export const NOMBRE_QUESTIONS = 6
 
@@ -18,6 +18,9 @@ export function lireAdresse(hash: string): Lieu {
   if (m && Number(m[2]) <= NOMBRE_QUESTIONS) {
     return m[1] === 'questions' ? { questions: Number(m[2]) } : { modifier: Number(m[2]) }
   }
+  if (hash === '#/seance') return { seance: 'encours' }
+  const f = /^#\/seance\/fin\/([a-z0-9]+)$/.exec(hash)
+  if (f) return { fin: f[1] }
   // pages du programme : #/programme/seance/ID, #/programme/ligne/ID/ID…
   const p = /^#\/programme\/([a-z0-9/]+)$/.exec(hash)
   if (p) return { ecran: 'programme', page: p[1].split('/') }

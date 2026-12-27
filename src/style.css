@@ -126,4 +126,45 @@ input[aria-invalid='true'] { border-color: #ffb4a8; }
 select { appearance: none; padding-right: 46px; background: var(--profond) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9bfcf' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 14px center / 20px; }
 input[type='search'] { appearance: none; }
 input::placeholder { color: var(--doux); }
-@media (max-width: 350px) { .reglages { padding: 0 12px; } .compteur > span { font-size: 15px; } .compteur small { font-size: 14px; } .compteur { grid-template-columns: 1fr 48px 66px 48px; } .compteur button { width: 48px; } .compteur output { font-size: 16px; } .puces button { font-size: 15px; } h1 { font-size: 30px; } }
+@media (max-width: 350px) { .reglages { padding: 0 12px; } .compteur > span { font-size: 15px; } .compteur small { font-size: 14px; } .compteur { grid-template-columns: 1fr 48px 66px 48px; } .compteur button { width: 48px; } .compteur output { font-size: 16px; } .puces button { font-size: 15px; } h1 { font-size: 30px; } .salle { background-position: center top; } }
+
+/* séance */
+.depart { display: grid; gap: 8px; }
+.seance { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: calc(10px + env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.effort { background: var(--turquoise); color: var(--profond); cursor: pointer; }
+.calme { background: var(--profond); }
+.seance > .contenu { padding: 0; }
+.seance header { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }
+.seance header button, .outils button { font: 600 16px 'DM Sans Variable', system-ui, sans-serif; min-height: 48px; padding: 6px 16px; border: 0; border-radius: 14px; background: #2a5478; color: var(--encre); cursor: pointer; }
+.effort header button, .effort .outils button, .effort .nombre button { background: var(--fond); color: var(--encre); }
+.milieu { flex: 1; display: grid; align-content: center; justify-items: center; text-align: center; gap: 4px; }
+.milieu h1 { font-size: 32px; }
+.milieu .boutons { width: 100%; margin-top: 10px; }
+.serie { font-size: 21px; font-weight: 600; }
+.geant { font: 700 clamp(72px, 25vw, 132px)/1 var(--titre); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.repos .geant { font-size: clamp(84px, 30vw, 156px); }
+.nombre { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; align-items: center; }
+.nombre button { height: 64px; border: 0; border-radius: 14px; background: #2a5478; color: var(--encre); font: 600 32px/1 var(--titre); cursor: pointer; touch-action: manipulation; }
+.nombre button:disabled { opacity: 0.35; }
+.nombre label { display: grid; justify-items: center; gap: 0; font-weight: 600; cursor: text; }
+.nombre input { font: 700 38px/1 var(--titre); text-align: center; min-height: 48px; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; font-variant-numeric: tabular-nums; }
+.nombre input::placeholder { color: inherit; }
+.nombre span { font-size: 15px; line-height: 1.2; }
+.effort :focus-visible { outline-color: var(--profond); }
+.avant { text-align: center; }
+.invite { font: 700 20px/1.2 var(--titre); min-height: 72px; padding: 10px 18px; border: 0; border-radius: 16px; background: var(--profond); color: var(--encre); cursor: pointer; }
+.outils { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.outils button { padding: 6px 4px; }
+.correction { gap: 10px; padding: 14px 18px; }
+.correction .nombre { grid-template-columns: 54px 1fr 54px; }
+.correction .nombre button { height: 54px; }
+.correction .nombre input { font-size: 30px; min-height: 48px; }
+.apres { display: grid; text-align: center; }
+.apres b { font: 700 21px/1.25 var(--titre); }
+.bas { display: grid; gap: 4px; justify-items: center; }
+.centre { flex: 1; display: grid; align-content: center; justify-items: stretch; gap: 18px; text-align: center; }
+.centre .carte { text-align: left; }
+.serre { align-content: center; flex: 1; }
+.fait { min-height: 68px; padding: 10px 0; display: grid; align-content: center; gap: 2px; }
+@media (max-height: 640px) { .geant { font-size: 72px; } .repos h1 { position: absolute; opacity: 0; pointer-events: none; } .repos .geant { font-size: 72px; } .milieu h1 { font-size: 26px; } .seance { gap: 10px; } .invite { min-height: 56px; } .apres { display: none; } }
+@media (max-width: 350px) { .seance .outils button { font-size: 15px; } .invite { font-size: 18px; padding: 8px; } }

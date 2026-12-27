@@ -1,10 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react'
-import type { Donnees } from '../donnees/base'
+import type { Donnees, Ecriture } from '../donnees/base'
 import { BUTS, LIEUX, NIVEAUX, OBJECTIFS, PERSONNAGES, lireBut, texteBut, texteMateriel, type But, type Profil } from '../donnees/profil'
 import { creerSauvegarde, lireSauvegarde, nomFichier, type Sauvegarde } from '../donnees/sauvegarde'
 import { installee, Installer } from './Installer'
 
-type Props = { d: Donnees; pret: boolean; enregistrer: (x: Partial<Donnees>) => Promise<void> }
+type Props = { d: Donnees; pret: boolean; enregistrer: (x: Ecriture) => Promise<void> }
 
 export function Moi({ d, pret, enregistrer }: Props) {
   const { profil } = d
@@ -104,7 +104,7 @@ function ButPrecis({ but, enregistrer }: { but: But | null; enregistrer: (b: But
 
 const resume = (s: Sauvegarde) => {
   const n = s.programme?.seances.length ?? 0
-  return `${n ? `Programme de ${n} séance${n > 1 ? 's' : ''}` : 'Pas de programme'}${s.perso.length ? `, ${s.perso.length} exercice${s.perso.length > 1 ? 's' : ''} à toi` : ''}.`
+  return `${n ? `Programme de ${n} séance${n > 1 ? 's' : ''}` : 'Pas de programme'}${s.perso.length ? `, ${s.perso.length} exercice${s.perso.length > 1 ? 's' : ''} à toi` : ''}${s.historique.length ? `, ${s.historique.length} séance${s.historique.length > 1 ? 's faites' : ' faite'}` : ''}.`
 }
 
 async function donnerFichier(d: Donnees) {
@@ -152,9 +152,9 @@ function MesDonnees({ d, enregistrer }: Omit<Props, 'pret'>) {
             {resume(lue)} {OBJECTIFS[lue.profil!.objectif].nom}, {NIVEAUX[lue.profil!.niveau].nom.toLowerCase()}, {LIEUX[lue.profil!.lieu].nom.toLowerCase()}, {lue.profil!.jours} jours de {lue.profil!.duree} minutes.
             {lue.profil!.but && ` But précis, ${texteBut(lue.profil!.but).toLowerCase()}.`}
           </p>
-          {profil && <p className="attention">Ton profil et ton programme actuels seront remplacés.</p>}
+          {profil && <p className="attention">Ton profil et ton programme actuels seront remplacés. Tes séances sont gardées, celles du fichier s’y ajoutent.</p>}
           <div className="boutons">
-            <button type="button" className="principal" onClick={async () => { await enregistrer({ profil: lue.profil, programme: lue.programme, perso: lue.perso }); setLue(null); setMessage('Sauvegarde restaurée.') }}>{profil ? 'Remplacer' : 'Restaurer'}</button>
+            <button type="button" className="principal" onClick={async () => { await enregistrer({ profil: lue.profil, programme: lue.programme, perso: lue.perso, seances: lue.historique }); setLue(null); setMessage('Sauvegarde restaurée.') }}>{profil ? 'Remplacer' : 'Restaurer'}</button>
             <button type="button" onClick={() => setLue(null)}>Annuler</button>
           </div>
         </div>

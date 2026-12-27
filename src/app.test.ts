@@ -1,0 +1,55 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
+import { describe, expect, it } from 'vitest'
+import { lireEcran } from './ecrans'
+import { cachesPerimes, ecrireServiceWorker } from './hors-ligne/modele'
+import { ETAPES_INSTALLATION, quelTelephone } from './telephone'
+
+describe('navigation', () => {
+  it('ouvre l’écran demandé, sinon Ma salle', () => {
+    expect(lireEcran('#/progres')).toBe('progres')
+    expect(lireEcran('')).toBe('salle')
+    expect(lireEcran('#/inconnu')).toBe('salle')
+  })
+})
+
+describe('installation', () => {
+  it('reconnaît le téléphone', () => {
+    expect(quelTelephone('Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)')).toBe('iphone')
+    expect(quelTelephone('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)', 5)).toBe('iphone')
+    expect(quelTelephone('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)', 0)).toBe('autre')
+    expect(quelTelephone('Mozilla/5.0 (Linux; Android 16; Pixel)')).toBe('android')
+    for (const e of Object.values(ETAPES_INSTALLATION)) expect(e).toHaveLength(3)
+  })
+  it('le manifeste reste sous /fit-app/ et ses icônes existent', () => {
+    const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))
+    expect([m.id, m.start_url, m.scope]).toEqual(['/fit-app/', '/fit-app/', '/fit-app/'])
+    for (const i of m.icons) expect(existsSync(`public/${i.src}`)).toBe(true)
+  })
+})
+
+describe('hors ligne', () => {
+  it('n’efface jamais les caches des autres apps du domaine', () => {
+    expect(cachesPerimes(['fit-app-a', 'fit-app-b', 'autre-app-1', 'fit'], 'fit-app-b')).toEqual(['fit-app-a'])
+  })
+  it('ne répond qu’aux adresses de l’app', () => {
+    const ecoute: Record<string, (e: unknown) => void> = {}
+    const code = ecrireServiceWorker('/fit-app/', 'v1', ['index.html', 'a.js'])
+    runInNewContext(code, {
+      URL, Promise, location: { origin: 'https://x.io' },
+      self: { addEventListener: (n: string, f: (e: unknown) => void) => (ecoute[n] = f) },
+      caches: { open: () => Promise.resolve({ match: () => Promise.resolve('ok') }) },
+      fetch: () => Promise.resolve('reseau'),
+    })
+    const repond = (url: string, method = 'GET') => {
+      let oui = false
+      ecoute.fetch({ request: { url, method, mode: 'cors' }, respondWith: () => (oui = true) })
+      return oui
+    }
+    expect(repond('https://x.io/fit-app/a.js')).toBe(true)
+    expect(repond('https://x.io/autre-app/a.js')).toBe(false)
+    expect(repond('https://ailleurs.io/fit-app/a.js')).toBe(false)
+    expect(repond('https://x.io/fit-app/a.js', 'POST')).toBe(false)
+    expect(code).toContain('["/fit-app/","/fit-app/a.js"]')
+  })
+})

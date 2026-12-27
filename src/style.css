@@ -1,0 +1,34 @@
+:root {
+  color-scheme: dark;
+  --fond: #11283e; --profond: #0b1f33; --carte: #1b3c59; --encre: #f4fbfa; --doux: #a9bfcf; --turquoise: #3fd6cd; --jaune: #ffd21f;
+  --titre: 'Instrument Sans Variable', system-ui, sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body, #app { height: 100%; }
+body { margin: 0; background: var(--profond); color: var(--encre); font: 17px/1.5 'DM Sans Variable', system-ui, sans-serif; }
+#app { display: flex; flex-direction: column; max-width: 620px; margin: auto; background: var(--fond); }
+main { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+h1, h2, p, ol, dl, dd { margin: 0; }
+h1, h2 { font-family: var(--titre); font-weight: 700; line-height: 1.12; letter-spacing: -0.015em; }
+h1 { font-size: 34px; }
+h2 { font-size: 21px; }
+.salle { height: clamp(300px, 54dvh, 560px); background: center 60% / cover no-repeat var(--profond); position: relative; }
+.salle::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0b1f33d9, #0b1f3300 26%, #11283e00 78%, #11283e); }
+.salle h1 { position: relative; z-index: 1; padding: calc(18px + env(safe-area-inset-top)) 20px 0; }
+.contenu { padding: calc(20px + env(safe-area-inset-top)) 20px 28px; display: grid; gap: 18px; }
+.salle + .contenu { padding-top: 8px; }
+.intro { font-size: 19px; max-width: 34ch; }
+.note { color: var(--doux); }
+.carte { background: var(--carte); border-radius: 16px; padding: 18px; display: grid; gap: 12px; }
+.carte ol { padding-left: 1.3em; display: grid; gap: 8px; }
+.carte ol li::marker { color: var(--jaune); font-weight: 700; }
+dl.carte > div { display: flex; justify-content: space-between; gap: 12px; }
+dt { color: var(--doux); }
+dd { font-weight: 600; }
+nav { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--profond); padding: 4px 4px max(6px, env(safe-area-inset-bottom)); }
+nav a { min-height: 60px; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 14px; color: var(--doux); text-decoration: none; border-radius: 12px; }
+nav a[aria-current] { color: var(--jaune); }
+nav svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nouvelle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: var(--turquoise); color: var(--profond); font-weight: 600; }
+.nouvelle button { font: inherit; border: 0; border-radius: 12px; min-height: 48px; padding: 8px 16px; background: var(--profond); color: var(--encre); cursor: pointer; white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--turquoise); outline-offset: -3px; }

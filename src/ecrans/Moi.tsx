@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { reunir } from '../donnees/boutique'
+import { reunirButs } from '../donnees/trophees'
+import { donner } from '../partager'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { BUTS, LIEUX, NIVEAUX, OBJECTIFS, PERSONNAGES, lireBut, texteBut, texteMateriel, type But, type Profil } from '../donnees/profil'
 import { creerSauvegarde, lireSauvegarde, nomFichier, type Sauvegarde } from '../donnees/sauvegarde'
@@ -112,20 +114,8 @@ async function donnerFichier(d: Donnees) {
   const maintenant = new Date()
   const texte = JSON.stringify(creerSauvegarde(d, maintenant), null, 2)
   const fichier = new File([texte], nomFichier(maintenant), { type: 'application/json' })
-  // sur iPhone, une app installée passe par le menu Partager pour enregistrer un fichier
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [fichier] })) {
-    try {
-      await navigator.share({ files: [fichier] })
-      return 'Sauvegarde créée.'
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') return ''
-    }
-  }
-  const lien = document.createElement('a')
-  lien.href = URL.createObjectURL(fichier)
-  lien.download = fichier.name
-  lien.click()
-  setTimeout(() => URL.revokeObjectURL(lien.href), 10_000)
+  const r = await donner(fichier)
+  if (r !== 'telecharge') return r && 'Sauvegarde créée.'
   return `Fichier créé : ${fichier.name}`
 }
 
@@ -153,9 +143,9 @@ function MesDonnees({ d, enregistrer }: Omit<Props, 'pret'>) {
             {resume(lue)} {OBJECTIFS[lue.profil!.objectif].nom}, {NIVEAUX[lue.profil!.niveau].nom.toLowerCase()}, {LIEUX[lue.profil!.lieu].nom.toLowerCase()}, {lue.profil!.jours} jours de {lue.profil!.duree} minutes.
             {lue.profil!.but && ` But précis, ${texteBut(lue.profil!.but).toLowerCase()}.`}
           </p>
-          {profil && <p className="attention">Ton profil et ton programme actuels seront remplacés. Tes séances sont gardées, celles du fichier s’y ajoutent, comme tes achats.</p>}
+          {profil && <p className="attention">Ton profil et ton programme actuels seront remplacés. Tes séances sont gardées, celles du fichier s’y ajoutent, comme tes achats et tes trophées.</p>}
           <div className="boutons">
-            <button type="button" className="principal" onClick={async () => { await enregistrer({ profil: lue.profil, programme: lue.programme, perso: lue.perso, seances: lue.historique, boutique: reunir(d.boutique, lue.boutique) }); setLue(null); setMessage('Sauvegarde restaurée.') }}>{profil ? 'Remplacer' : 'Restaurer'}</button>
+            <button type="button" className="principal" onClick={async () => { await enregistrer({ profil: lue.profil, programme: lue.programme, perso: lue.perso, seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts) }); setLue(null); setMessage('Sauvegarde restaurée.') }}>{profil ? 'Remplacer' : 'Restaurer'}</button>
             <button type="button" onClick={() => setLue(null)}>Annuler</button>
           </div>
         </div>

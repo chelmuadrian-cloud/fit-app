@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNo
 import type { Donnees, Ecriture } from '../donnees/base'
 import { catalogue, MUSCLES, pasPoids, type Exercice } from '../donnees/exercices'
 import { decor, gains, REFUS } from '../donnees/boutique'
+import { nouveaux, type ButAtteint } from '../donnees/trophees'
 import { conseiller } from '../donnees/coach'
 import { equivalents, nouvelleLigne, texteQuantite } from '../donnees/programme'
 import {
@@ -12,6 +13,7 @@ import {
 import { aller } from '../navigation'
 import { mouvement, type Etat3D } from '../scene3d'
 import { Salle3D } from './Salle3D'
+import { Medaille } from './Trophees'
 import { bipsChrono, bipsRepetitions, bipsRepos, programmer, reveillerSon, taire } from '../sons'
 
 type Props = { e: EnCours; d: Donnees; enregistrer: (x: Ecriture) => Promise<void>; probleme: string }
@@ -410,9 +412,10 @@ export function Ressentis({ f, changer }: { f: SeanceFaite; changer: (f: SeanceF
   )
 }
 
-export function FinSeance({ f, historique, enregistrer }: { f: SeanceFaite; historique: SeanceFaite[]; enregistrer: (x: Ecriture) => Promise<void> }) {
+export function FinSeance({ f, historique, buts, enregistrer }: { f: SeanceFaite; historique: SeanceFaite[]; buts: ButAtteint[]; enregistrer: (x: Ecriture) => Promise<void> }) {
   const v = volume(f)
   const g = gains(historique).get(f.id)!
+  const gagnes = nouveaux(f, historique, buts)
   return (
     <main>
       <div className="contenu">
@@ -422,6 +425,12 @@ export function FinSeance({ f, historique, enregistrer }: { f: SeanceFaite; hist
           <h2 id="ressenti">C’était comment ?</h2>
           <Ressentis f={f} changer={(x) => { enregistrer({ seances: [x] }).catch(() => {}) }} />
         </section>
+        {gagnes.length > 0 && (
+          <a className="carte trouve" href="#/salle/trophees">
+            <h2>{gagnes.length > 1 ? `${gagnes.length} nouveaux trophées` : 'Nouveau trophée'}</h2>
+            <ul className="mur">{gagnes.map((t) => <li key={t.id} className="gagne"><Medaille t={t} /><b>{t.nom}</b></li>)}</ul>
+          </a>
+        )}
         <section className="carte">
           <h2>{g.total ? `+${g.total} points` : 'Séance gardée'}</h2>
           {g.refus ? <p>{REFUS[g.refus]}</p> : (

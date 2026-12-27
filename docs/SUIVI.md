@@ -1,7 +1,7 @@
 # Suivi de fit-app
 
 ## Où on en est
-Étapes 1 à 7 en ligne. Étape 8 prête à essayer (27 décembre 2026) : points, étoiles et boutique, la salle se remplit en 3D.
+Étapes 1 à 8 en ligne. Étape 9 prête à essayer (27 décembre 2026) : mur des champions, 28 trophées et image à partager.
 
 ## Étapes
 | N° | Contenu | État |
@@ -13,8 +13,8 @@
 | 5 | Séance en mode Guidé avec le personnage 3D | en ligne |
 | 6 | Historique modifiable et progrès (charge, volume, records) | en ligne |
 | 7 | Progression : charge proposée, reprise après une absence, bilan tous les deux mois | en ligne |
-| 8 | Salle : points, étoiles, boutique | à tester |
-| 9 | Mur des champions | à faire |
+| 8 | Salle : points, étoiles, boutique | en ligne |
+| 9 | Mur des champions | à tester |
 
 Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. Les autres s'ajoutent par petits groupes.
 
@@ -26,9 +26,11 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Progression (`src/donnees/coach.ts`) : haut de la fourchette à toutes les séries prévues = +2,5 kg (haltères +1, kettlebell +2). Après « dur » : même poids. Deux séances de suite avec au moins la moitié des séries sous le minimum = −10 %. Sans aucune séance pendant 2 semaines = −10 %, 4 semaines = −20 %, arrondi au saut de poids. Sans poids : +1 répétition (+5 s), puis variante plus dure. La raison s'affiche, tout reste modifiable.
 - Bilan : proposé 8 semaines après la première séance, puis après chaque réponse. Sa date reste sur le téléphone, hors sauvegarde.
 - Points (`src/donnees/boutique.ts`) : recalculés depuis les séances, jamais enregistrés. 10 par séance, 1 par série, 10 par record (la première fois n'en est pas un), 20 par semaine tenue. Séance d'au moins 15 minutes et moitié des séries prévues, une seule par jour (la meilleure). Étoiles à 0, 300, 900, 2000 et 4000 points gagnés.
+- Trophées (`src/donnees/trophees.ts`) : recalculés depuis les séances qui rapportent des points, avec la date de la séance qui les donne. Le temps ne les retire jamais ; corriger ou supprimer une séance peut les changer. Seuls les buts précis atteints sont enregistrés, car le but peut changer ensuite.
+- Partage : une image créée sur le téléphone (salle, chiffres, trophées), sans nom.
 - Boutique : prix fixes, prix payé gardé avec l'achat. Un achat n'est jamais retiré, même à la restauration ; « Annuler » reste possible 15 secondes. Identifiants des articles : ne jamais les changer.
 - Ma salle est une image refaite par la 3D après un achat, puis gardée sur le téléphone, hors sauvegarde (changer `VERSION_IMAGE` si la 3D de la salle change). Nouvel objet : une entrée dans `OBJETS` de `scene.js`, une dans `boutique.ts`, une image dans `public/boutique`.
-- Sauvegarde : un fichier JSON (format 4 depuis l'étape 8, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
+- Sauvegarde : un fichier JSON (format 5 depuis l'étape 9, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
 - iPhone : l'app installée n'a pas les mêmes données que Safari. L'app conseille donc de l'installer avant de répondre.
 - Repos par défaut, gros / petits exercices : force 3 min / 2 min, muscle 2 min / 1 min 15, forme 1 min 15 / 45 s, Hyrox selon l'épreuve / 45 s. Réglable pour le programme, pour un exercice, et pendant la séance (−15 s / +15 s).
 - Séances proposées : 2 jours, corps entier A et B ; 3 jours, corps entier A, B, C pour un débutant, sinon Pousser, Tirer, Jambes ; 4 jours, Haut et Bas deux fois ; 5 jours, Pousser, Tirer, Jambes, Haut, Bas ; 6 jours, Pousser, Tirer, Jambes deux fois. Hyrox : une partie des séances devient « Course et ateliers ».
@@ -63,7 +65,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 ## Journal
 - 27 décembre 2026 : parcours utilisateur et rendu 3D validés, lancement du développement, étape 1.
 
-- 27 décembre 2026 : étapes 1 à 7 en ligne, étape 8 construite.
+- 27 décembre 2026 : étapes 1 à 8 en ligne, étape 9 construite.
 
 ## Idées
 - Image de sa salle à partager avec ses amis.

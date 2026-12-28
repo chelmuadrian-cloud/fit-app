@@ -63,6 +63,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Une suppression ou un remplacement s'annule pendant 8 secondes, sans demande de confirmation.
 - Les identifiants des exercices (`src/donnees/exercices.ts`) ne changent jamais.
 - Séance : « Commencer » propose la séance qui suit la dernière faite, dans l'ordre du programme. Toucher l'écran termine la série et lance le repos.
+- Boutons − et + du poids : 1 kg par toucher, pour tous les exercices (demande du 28 décembre 2026). La charge proposée par la progression garde ses propres sauts (+2,5 kg à la barre).
 - Valeurs préremplies : le poids de la série précédente du jour, sinon celui de la dernière fois ; les répétitions de la même série la dernière fois.
 - Exercice en secondes : un toucher lance 5 s de mise en place, puis le chronomètre ; un autre l'arrête et note la durée.
 - Bips du repos : à 10 s de la fin, puis 3, 2, 1 et la fin. Ils laissent jouer la musique ; sur iPhone, le mode silencieux les coupe.

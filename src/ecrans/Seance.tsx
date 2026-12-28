@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
-import { catalogue, MUSCLES, pasPoids, type Exercice } from '../donnees/exercices'
+import { catalogue, MUSCLES, type Exercice } from '../donnees/exercices'
 import { decor, gains, REFUS } from '../donnees/boutique'
 import { nouveaux, type ButAtteint } from '../donnees/trophees'
 import { conseiller } from '../donnees/coach'
@@ -44,6 +44,11 @@ function useEcranAllume(actif: boolean) {
 export function Nombre({ nom, unite, valeur, pas, max, vide, changer }: { nom: string; unite: string; valeur: number | null; pas: number; max: number; vide?: boolean; changer: (n: number | null) => void }) {
   const [texte, setTexte] = useState<string | null>(null)
   const poser = (x: number) => changer(Math.round(Math.max(vide ? 0 : 1, Math.min(max, x)) * 100) / 100)
+  // de kilo en kilo, 22,5 passe à 23 puis 24 : on retombe sur des nombres ronds
+  const bouger = (sens: 1 | -1) => {
+    const v = valeur ?? 0
+    poser(pas === 1 ? (sens > 0 ? Math.floor(v) + 1 : Math.ceil(v) - 1) : v + sens * pas)
+  }
   const valider = () => {
     if (texte === null) return
     const n = Number(texte.trim().replace(',', '.'))
@@ -53,7 +58,7 @@ export function Nombre({ nom, unite, valeur, pas, max, vide, changer }: { nom: s
   }
   return (
     <div className="nombre" role="group" aria-label={nom}>
-      <button aria-label={`${nom} : moins`} disabled={(valeur ?? 0) <= (vide ? 0 : 1)} onClick={() => poser((valeur ?? 0) - pas)}>−</button>
+      <button aria-label={`${nom} : moins`} disabled={(valeur ?? 0) <= (vide ? 0 : 1)} onClick={() => bouger(-1)}>−</button>
       <label>
         <input inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={nom} placeholder="—"
           value={texte ?? (valeur === null ? '' : texteNombre(valeur))}
@@ -61,7 +66,7 @@ export function Nombre({ nom, unite, valeur, pas, max, vide, changer }: { nom: s
           onChange={(x) => setTexte(x.target.value)} onBlur={valider} onKeyDown={(x) => x.key === 'Enter' && x.currentTarget.blur()} />
         <span>{unite}</span>
       </label>
-      <button aria-label={`${nom} : plus`} disabled={(valeur ?? 0) >= max} onClick={() => poser((valeur ?? 0) + pas)}>+</button>
+      <button aria-label={`${nom} : plus`} disabled={(valeur ?? 0) >= max} onClick={() => bouger(1)}>+</button>
     </div>
   )
 }
@@ -272,7 +277,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
     return (
       <section className="carte correction">
         <p className="note">{z.nom}, série {note.k + 1}</p>
-        {z.charge && <Nombre nom="Poids noté" unite="kg" valeur={note.serie.poids} pas={pasPoids(cat.get(z.exercice))} max={1000} vide changer={(poids) => changer(corriger(actuel.current, { poids }))} />}
+        {z.charge && <Nombre nom="Poids noté" unite="kg" valeur={note.serie.poids} pas={1} max={1000} vide changer={(poids) => changer(corriger(actuel.current, { poids }))} />}
         <Nombre nom="Nombre noté" unite={UNITES[z.unite]} valeur={note.serie.nombre} pas={pasNombre(z.unite, note.serie.nombre)} max={10_000} changer={(n) => n !== null && changer(corriger(actuel.current, { nombre: n }))} />
       </section>
     )
@@ -300,7 +305,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
     const objectif = `${texteQuantite(l.min, l.max, l.unite)}${l.unite === 'rep' ? ' répétitions' : ''}`
     const chiffre = attend || distance ? (l.min === l.max ? String(l.min) : `${l.min} à ${l.max}`) : e.phase === 'repos' ? horloge(reste) : prep ? String(reste) : l.unite === 's' ? horloge(Math.floor((t - e.chrono!) / 1000)) : String(rep)
     const dessous = attend || distance ? UNITES[l.unite] : e.phase === 'repos' ? `puis ${l.nom}, série ${l.faites.length + 1} sur ${l.series}` : prep ? `${objectif}${e.poids !== null ? ` à ${texteNombre(e.poids)} kg` : ''}` : l.unite === 's' ? `objectif ${objectif}` : `sur ${l.max}`
-    const poids = l.charge && <Nombre nom={e.phase === 'repos' ? 'Poids suivant' : 'Poids'} unite={e.phase === 'repos' ? 'kg, prochaine série' : 'kg'} valeur={e.poids} pas={pasPoids(cat.get(l.exercice))} max={1000} vide changer={(x) => changer(poidsSuivant(actuel.current, x))} />
+    const poids = l.charge && <Nombre nom={e.phase === 'repos' ? 'Poids suivant' : 'Poids'} unite={e.phase === 'repos' ? 'kg, prochaine série' : 'kg'} valeur={e.poids} pas={1} max={1000} vide changer={(x) => changer(poidsSuivant(actuel.current, x))} />
     return cadre(`guide ${e.phase === 'repos' ? 'calme' : prep ? 'prepare' : 'effort'}`, (
       <>
         <div className="tableau">
@@ -390,7 +395,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
           : <p className="geant">{l.min === l.max ? l.min : `${l.min} à ${l.max}`}</p>}
         <p className="serie">{chrono !== null && chrono >= 0 ? `objectif ${texteQuantite(l.min, l.max, 's')}` : UNITES[l.unite]}</p>
       </div>
-      {l.charge && <Nombre nom="Poids" unite="kg" valeur={e.poids} pas={pasPoids(cat.get(l.exercice))} max={1000} vide changer={(poids) => changer({ ...actuel.current, poids })} />}
+      {l.charge && <Nombre nom="Poids" unite="kg" valeur={e.poids} pas={1} max={1000} vide changer={(poids) => changer({ ...actuel.current, poids })} />}
       {l.conseil && l.faites.length === 0 && <p className="conseil">{l.conseil.texte}</p>}
       <p className="avant">{l.faites.length > 0 ? <>Aujourd’hui : <b>{texteSeries(l.faites, l.unite)}</b></> : avant ? <>La dernière fois : <b>{texteSeries(avant.series, l.unite)}</b></> : l.charge && e.poids === null ? 'Première fois : choisis un poids que tu maîtrises.' : 'Première fois.'}</p>
       <button className="invite" onClick={agir}>{invite}</button>

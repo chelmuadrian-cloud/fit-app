@@ -1,7 +1,7 @@
 # Suivi de fit-app
 
 ## Où on en est
-Étapes 1 à 16 (28 décembre 2026) : programme Hyrox, et un dessin pour chaque exercice. Prochaine étape : les retours du propriétaire après de vraies séances (son, fluidité de la 3D, écran qui reste allumé, partage).
+Étapes 1 à 17 (28 décembre 2026) : programme Hyrox, course complète chronométrée, et un dessin pour chaque exercice. Prochaine étape : les retours du propriétaire après de vraies séances (son, fluidité de la 3D, écran qui reste allumé, partage).
 
 ## Étapes
 | N° | Contenu | État |
@@ -21,8 +21,8 @@
 | 13 | Machines à la maison, cardio en minutes, semaine type, jour raté, mois, séances sur mesure | en ligne |
 | 14 | Plusieurs programmes, semaine dans Ma salle, salle tournante, trois objectifs | en ligne |
 | 15 | Interface refaite : barre fixe, retour partout, panneaux, contours, moins de texte, police Inter | en ligne |
-| 16 | Programme Hyrox (libre ou avec une date, paliers) et dessins des 53 exercices | à essayer |
-| 17 | Course Hyrox complète, chronométrée étape par étape | à faire |
+| 16 | Programme Hyrox (libre ou avec une date, paliers) et dessins des 53 exercices | en ligne |
+| 17 | Course Hyrox complète, chronométrée étape par étape | à essayer |
 
 Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. Les autres s'ajoutent par petits groupes.
 
@@ -34,6 +34,9 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Paliers Hyrox : la moitié des distances, les trois quarts, le tout en deux fois, les distances officielles. L'app propose, la personne touche « Passer ». Libre : après deux séances « Ateliers » complètes et pas « dures ». Avec une date : la montée est répartie jusqu'à la course, un palier par semaine au plus, puis la dernière semaine revient à la moitié.
 - Charge officielle (`kg` d'une ligne) : proposée la première fois, puis c'est le dernier poids noté. Une distance fixe est toujours celle du programme, pas celle de la dernière séance.
 - Hyrox à la maison : chaque atelier sans son matériel a un remplaçant (`sinon`), écrit « Chez toi ». Qui a « Hyrox » comme but dans Moi ne voit que cette proposition.
+- Course complète (`src/donnees/course.ts`, `src/ecrans/CourseHyrox.tsx`) : dans le programme Hyrox, à part de la semaine. 16 étapes, décompte de 10 secondes, puis un chrono qui ne s'arrête jamais : quitter l'écran ou fermer l'app ne l'arrête pas. Un seul bouton, « Étape finie » ; un double toucher ne compte qu'une fois et « Revenir à l'étape d'avant » corrige sans perdre de temps. Arrêter demande une confirmation et peut garder les étapes faites.
+- Temps d'une étape = heure de sa fin − heure de la fin d'avant, donc changement de place compris. Par km = total à pied ÷ kilomètres faits.
+- On compare seulement des courses finies de la même catégorie, et les courses « maison » entre elles. Elle est gardée comme une séance (`course` dans la fiche), rapporte les points d'une séance, avec un seul record possible : le temps. Elle compte pour « Course et ateliers » dans la semaine, et le coach ne s'en sert pas.
 - Dessins (`src/dessins.ts`, `outils/dessins/`) : tirés des mouvements 3D, donc un nouveau mouvement donne son dessin. Rond clair, même tenue pour tous, le personnage du profil. Un exercice créé par la personne reçoit une haltère.
 - Retour (`src/navigation.ts`) : le bouton de l'app et celui du téléphone font la même chose. On retrouve la liste là où on l'avait laissée. Toucher l'onglet où l'on est ramène à son début.
 - Quitter l'écran d'une séance la met en pause. La barre « Séance en cours » au-dessus du menu la reprend en un geste ; une série guidée coupée au milieu repart de sa préparation.
@@ -66,7 +69,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Retours du 27 décembre 2026 (téléphone Android, 385 px de large) : Ma salle tient sur un écran (l'image prend la place qui reste) ; en Guidé, rien ne part avant « C'est parti » quand on choisit le premier poids ; bandeau de mise à jour plus petit ; « Tout effacer » dans Moi, avec écran de confirmation et sauvegarde proposée.
 - Boutique : prix fixes, prix payé gardé avec l'achat. Un achat n'est jamais retiré, même à la restauration ; « Annuler » reste possible 15 secondes. Identifiants des articles : ne jamais les changer.
 - Ma salle est une image refaite par la 3D après un achat, puis gardée sur le téléphone, hors sauvegarde (changer `VERSION_IMAGE` si la 3D de la salle change). Nouvel objet : une entrée dans `OBJETS` de `scene.js`, une dans `boutique.ts`, une image dans `public/boutique`.
-- Sauvegarde : un fichier JSON (format 8 depuis l'étape 16, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
+- Sauvegarde : un fichier JSON (format 9 depuis l'étape 17, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
 - iPhone : l'app installée n'a pas les mêmes données que Safari. L'app conseille donc de l'installer avant de répondre.
 - Repos par défaut, gros / petits exercices : force 3 min / 2 min, muscle 2 min / 1 min 15, forme 1 min 15 / 45 s, Hyrox selon l'épreuve / 45 s. Réglable pour le programme, pour un exercice, et pendant la séance (−15 s / +15 s).
 - Séances proposées : 2 jours, corps entier A et B ; 3 jours, corps entier A, B, C pour un débutant, sinon Pousser, Tirer, Jambes ; 4 jours, Haut et Bas deux fois ; 5 jours, Pousser, Tirer, Jambes, Haut, Bas ; 6 jours, Pousser, Tirer, Jambes deux fois. Hyrox : une partie des séances devient « Course et ateliers ».
@@ -104,9 +107,10 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 27 décembre 2026 : parcours utilisateur et rendu 3D validés, lancement du développement, étape 1.
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
-- 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0 (à essayer).
+- 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0 (à essayer).
 
 ## Idées
+- Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.
 - Compte à rebours pour un autre événement que Hyrox (semi-marathon, compétition).
 - Image de sa salle à partager avec ses amis.
 - Expression du visage pendant l'effort.

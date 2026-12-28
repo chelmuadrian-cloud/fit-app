@@ -139,13 +139,13 @@ describe('mode Guidé', () => {
 })
 
 describe('prochaine séance', () => {
-  const p: Programme = { base: '', seances: [s, { ...s, id: 's2' }, { id: 'vide', nom: 'Vide', exercices: [] }] }
+  const p: Programme = { base: '', seances: [s, { ...s, id: 's2' }, { id: 'vide', nom: 'Vide', exercices: [] }], plan: [] }
   it('suit l’ordre du programme et saute les séances vides', () => {
     expect(prochaine(p, [])?.id).toBe('s1')
     expect(prochaine(p, [passee])?.id).toBe('s2')
     expect(prochaine(p, [passee, { ...passee, id: 'z', seance: 's2', debut: 9000 }])?.id).toBe('s1')
     expect(prochaine(p, [{ ...passee, seance: 'ancienne' }])?.id).toBe('s1')
-    expect(prochaine({ base: '', seances: [p.seances[2]] }, [])).toBeNull()
+    expect(prochaine({ base: '', seances: [p.seances[2]], plan: [] }, [])).toBeNull()
   })
 })
 

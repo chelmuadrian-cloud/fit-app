@@ -1,7 +1,7 @@
 import { gains } from './boutique'
 import { BUTS, lireBut, type But } from './profil'
 import { avancement } from './progres'
-import type { SeanceFaite } from './seance'
+import { estCardio, type SeanceFaite } from './seance'
 
 /** Un but précis atteint. Gardé à part, parce que le but peut changer ensuite. */
 export type ButAtteint = But & { le: number }
@@ -29,13 +29,13 @@ const plusTard = (t: number, ans: number) => {
 /** Seules les séances qui rapportent des points donnent des trophées. De la plus ancienne à la plus récente. */
 export function comptees(h: SeanceFaite[]): SeanceFaite[] {
   const g = gains(h)
-  return h.filter((f) => !g.get(f.id)!.refus).sort((a, b) => a.debut - b.debut)
+  return h.filter((f) => !estCardio(f) && !g.get(f.id)!.refus).sort((a, b) => a.debut - b.debut)
 }
 
 /** Tous les trophées, gagnés (avec leur date) ou non (avec ce qui manque). Le temps qui passe n'en retire jamais. */
 export function trophees(h: SeanceFaite[], buts: ButAtteint[]): Trophee[] {
   const g = gains(h), l = comptees(h)
-  const tenues = l.filter((f) => g.get(f.id)!.semaine > 0)
+  const tenues = [...h].sort((a, b) => a.debut - b.debut).filter((f) => g.get(f.id)!.semaine > 0)
   const r: Trophee[] = buts.map((b) => ({ id: `but-${b.quoi}-${b.valeur}`, famille: 'but', niveau: 'diamant', chiffre: String(b.valeur).replace('.', ','), nom: `${BUTS[b.quoi].nom}, ${String(b.valeur).replace('.', ',')} ${BUTS[b.quoi].unite}`, le: b.le, manque: '' }))
   for (const [n, niveau] of SEANCES) r.push({ id: `seances-${n}`, famille: 'seances', niveau, chiffre: String(n), nom: n === 1 ? '1re séance' : pluriel(n, 'séance'), le: l[n - 1]?.debut ?? null, manque: `Encore ${pluriel(n - l.length, 'séance')}` })
   for (const [n, niveau] of SEMAINES) r.push({ id: `semaines-${n}`, famille: 'semaines', niveau, chiffre: String(n), nom: pluriel(n, 'semaine'), le: tenues[n - 1]?.debut ?? null, manque: `Encore ${pluriel(n - tenues.length, 'semaine')}` })

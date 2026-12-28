@@ -4,8 +4,9 @@ import { bilanDu, conseiller } from './donnees/coach'
 import { catalogue } from './donnees/exercices'
 import { lireProfil, type Brouillon } from './donnees/profil'
 import { butGagne, reunirButs } from './donnees/trophees'
-import { creerProgramme, minutes, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
-import { commencer, prochaine } from './donnees/seance'
+import { minutes, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
+import { CARDIO, commencer, prochaine } from './donnees/seance'
+import { cleSaut, journee, JOURS_SEMAINE, lundi, nomCase, seanceCardio, type Case } from './donnees/semaine'
 import { Bourse, Boutique, VueSalle } from './ecrans/Boutique'
 import { installee, Installer } from './ecrans/Installer'
 import { Effacer, Moi } from './ecrans/Moi'
@@ -88,7 +89,9 @@ export function App() {
     if (!d.encours) {
       const cat = catalogue(d.perso), t = Date.now()
       const conseil = (l: Ligne) => conseiller(l, cat.get(l.exercice)!, d.historique, t, cat, profil)
-      enregistrer({ encours: commencer(s, cat, d.historique, nouvelId(), t, d.preferences, conseil) }).catch(() => {})
+      // un cardio se déroule toujours tout seul : la durée est connue
+      const cardio = s.id === CARDIO
+      enregistrer({ encours: commencer(s, cat, d.historique, nouvelId(), t, cardio ? { ...d.preferences, mode: 'guide' } : d.preferences, cardio ? undefined : conseil) }).catch(() => {})
     }
     aller('seance')
   }
@@ -114,7 +117,7 @@ export function App() {
             brouillon.current = b
             if (n < NOMBRE_QUESTIONS) return aller(`questions/${n + 1}`)
             const p = lireProfil({ but: null, ...b })
-            if (p) await enregistrer({ profil: p, programme: d.programme ?? creerProgramme(p, catalogue(d.perso)) }).then(() => aller('programme'), () => {})
+            if (p) await enregistrer({ profil: p }).then(() => aller('programme'), () => {})
           }}
         />
       </>
@@ -152,7 +155,7 @@ export function App() {
   }
   const ecran: Ecran = 'ecran' in lieu ? lieu.ecran : 'modifier' in lieu || 'questions' in lieu ? 'moi' : 'programme'
   const mode = <ChoixMode p={d.preferences} changer={(preferences) => { enregistrer({ preferences }).catch(() => {}) }} />
-  const depart = <Depart d={d} demarrer={demarrer} mode={mode} />
+  const depart = <Depart d={d} demarrer={demarrer} mode={mode} ecrire={ecrire} />
 
   return (
     <>
@@ -166,7 +169,7 @@ export function App() {
         {probleme && <p role="alert" className="erreur bandeau">{probleme}</p>}
         {ecran === 'salle' && ('page' in lieu && lieu.page?.[0] === 'trophees' ? <Trophees d={d} /> : 'page' in lieu && lieu.page && profil ? <Boutique d={d} ecrire={ecrire} /> : <Salle d={d} depart={depart} ecrire={ecrire} />)}
         {ecran === 'programme' && (
-          <Programme d={d} page={('page' in lieu && lieu.page) || []} changer={changerProgramme} changerPerso={(perso) => enregistrer({ perso })} depart={depart} demarrer={demarrer} mode={mode} />
+          <Programme d={d} page={('page' in lieu && lieu.page) || []} changer={changerProgramme} changerPerso={(perso) => enregistrer({ perso })} demarrer={demarrer} mode={mode} />
         )}
         {ecran === 'progres' && (
           <Progres d={d} page={('page' in lieu && lieu.page) || []} ecrire={ecrire} />
@@ -194,8 +197,9 @@ export function App() {
   )
 }
 
-/** Le bouton du quotidien : reprendre la séance ouverte, ou commencer la prochaine. */
-function Depart({ d, demarrer, mode }: { d: Donnees; demarrer: (s: Seance) => void; mode: ReactNode }) {
+/** Le bouton du quotidien : reprendre la séance ouverte, ou faire ce que la semaine prévoit aujourd'hui. */
+function Depart({ d, demarrer, mode, ecrire }: { d: Donnees; demarrer: (s: Seance) => void; mode: ReactNode; ecrire: (x: Ecriture, annulable?: { texte: string; refaire: Ecriture }) => void }) {
+  const [choisie, setChoisie] = useState('')
   if (d.encours) {
     return (
       <section className="depart">
@@ -204,14 +208,59 @@ function Depart({ d, demarrer, mode }: { d: Donnees; demarrer: (s: Seance) => vo
       </section>
     )
   }
-  const s = d.programme && prochaine(d.programme, d.historique)
-  if (!s) return null
+  const p = d.programme
+  if (!p || (!p.plan.length && !p.seances.some((s) => s.exercices.length))) {
+    return <section className="depart"><p className="note">Aucune séance pour l’instant.</p><a className="principal" href="#/programme">Créer mon programme</a></section>
+  }
+  const cat = catalogue(d.perso), t = Date.now()
+  const bilan = bilanDu(d.historique, d.bilan, t) && <a className="carte rappel" href="#/progres/bilan"><b>Deux mois ont passé</b><span>Regarde ton bilan et choisis la suite.</span></a>
+  if (!p.plan.length) {
+    // programme d'avant la semaine type : on garde la séance suivante, et on propose de choisir les jours
+    const s = prochaine(p, d.historique)!
+    return (
+      <section className="depart">
+        {bilan}
+        <p className="note">Prochaine séance : {s.nom}, environ {minutes(s, cat)} min</p>
+        {mode}
+        <button className="principal" onClick={() => demarrer(s)}>Commencer</button>
+        <a className="secondaire" href="#/programme">Choisir mes jours</a>
+      </section>
+    )
+  }
+  const j = journee(p, d.historique, d.sauts, t)
+  const enSeance = (c: Case) => ('seance' in c ? p.seances.find((s) => s.id === c.seance)! : seanceCardio(c.cardio, c.minutes, cat))
+  const temps = (c: Case) => ('seance' in c ? `, environ ${minutes(enSeance(c), cat)}\u00a0min` : '')
+  const c = j.aFaire.find((x) => x.id === choisie) ?? j.aFaire[0]
+  const m = j.manquee
   return (
     <section className="depart">
-      {bilanDu(d.historique, d.bilan, Date.now()) && <a className="carte rappel" href="#/progres/bilan"><b>Deux mois ont passé</b><span>Regarde ton bilan et choisis la suite.</span></a>}
-      <p className="note">Prochaine séance : {s.nom}, environ {minutes(s, catalogue(d.perso))} min</p>
-      {mode}
-      <button className="principal" onClick={() => demarrer(s)}>Commencer</button>
+      {bilan}
+      {m && (
+        <section className="carte manquee">
+          <p><b>{nomCase(m, p, cat)}</b> : pas faite {JOURS_SEMAINE[m.jour]}</p>
+          <div className="boutons">
+            <button onClick={() => demarrer(enSeance(m))}>La faire</button>
+            <button onClick={() => ecrire({ sauts: [...d.sauts.filter((x) => x.endsWith(`|${lundi(t)}`)), cleSaut(m, t)] }, { texte: 'Séance sautée.', refaire: { sauts: d.sauts } })}>La sauter</button>
+          </div>
+        </section>
+      )}
+      {c ? (
+        <>
+          <p className="note">Aujourd’hui : {j.aFaire.length > 1 ? 'choisis par quoi commencer' : `${nomCase(c, p, cat)}${temps(c)}`}</p>
+          {j.aFaire.length > 1 && (
+            <div className="puces deux-puces" role="group" aria-label="Aujourd’hui">
+              {j.aFaire.map((x) => <button key={x.id} aria-pressed={x.id === c.id} onClick={() => setChoisie(x.id)}>{nomCase(x, p, cat)}</button>)}
+            </div>
+          )}
+          {'seance' in c && mode}
+          <button className="principal" onClick={() => demarrer(enSeance(c))}>Commencer</button>
+        </>
+      ) : (
+        <>
+          <p>{j.dejaFait ? 'C’est fait pour aujourd’hui.' : 'Jour de repos.'}{j.prochaine && ` Ensuite, ${JOURS_SEMAINE[j.prochaine.jour]} : ${nomCase(j.prochaine, p, cat)}.`}</p>
+          {!m && <a className="secondaire" href="#/programme">Voir ma semaine</a>}
+        </>
+      )}
     </section>
   )
 }

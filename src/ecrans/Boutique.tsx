@@ -5,7 +5,7 @@ import { ouvrirScene } from '../scene3d'
 
 const BASE = import.meta.env.BASE_URL
 /** À changer quand la 3D de la salle change : les images gardées sont alors refaites. */
-const VERSION_IMAGE = 1
+const VERSION_IMAGE = 2
 const n = (x: number) => x.toLocaleString('fr-CH')
 export const texteEtoiles = (k: number) => `${k} étoile${k > 1 ? 's' : ''} sur 5`
 
@@ -17,6 +17,9 @@ export function Etoiles({ total }: { total: number }) {
     </span>
   )
 }
+
+/** L'image livrée avec l'app : sans profil la salle seule, sinon le personnage choisi, en tenue noire. */
+export const imageDepart = (d: Donnees) => `${BASE}salle-${d.profil ? d.profil.personnage : 'vide'}.webp`
 
 /** La salle en image. La 3D ne travaille qu'après un achat ; l'image est ensuite gardée sur le téléphone. */
 export function VueSalle({ d, ecrire, titre }: { d: Donnees; ecrire: (x: Ecriture) => void; titre: string }) {
@@ -40,10 +43,10 @@ export function VueSalle({ d, ecrire, titre }: { d: Donnees; ecrire: (x: Ecritur
       })
     return () => { parti = true }
   }, [cle, aJour, echec])
-  const image = vide || !d.photo ? `${BASE}salle-vide.webp` : d.photo.image
+  const image = vide || !d.photo ? imageDepart(d) : d.photo.image
   return (
     <div className="salle">
-      <img src={image} alt={vide ? 'Ta salle, encore vide' : `Ta salle avec : ${[...OBJETS.filter((o) => possede(d.boutique, o.id)).map((o) => o.nom.toLowerCase()), 'ton personnage'].join(', ')}`} />
+      <img src={image} alt={vide ? d.profil ? 'Ta salle, encore vide, avec ton personnage' : 'Une salle vide' : `Ta salle avec : ${[...OBJETS.filter((o) => possede(d.boutique, o.id)).map((o) => o.nom.toLowerCase()), 'ton personnage'].join(', ')}`} />
       <h1>{titre}</h1>
       {!aJour && <p role="status">{echec === cle ? 'L’image n’a pas pu être refaite. Tes achats sont bien gardés.' : 'Installation…'}</p>}
     </div>
@@ -110,9 +113,10 @@ export function Boutique({ d, ecrire }: { d: Donnees; ecrire: (x: Ecriture, annu
             <div><dt>Séance finie</dt><dd>{POINTS.seance}</dd></div>
             <div><dt>Série faite</dt><dd>{POINTS.serie}</dd></div>
             <div><dt>Record battu</dt><dd>{POINTS.record}</dd></div>
-            <div><dt>Semaine tenue<small>tous tes jours prévus</small></dt><dd>{POINTS.semaine}</dd></div>
+            <div><dt>Cardio fait<small>au moins 10 minutes</small></dt><dd>{POINTS.cardio}</dd></div>
+            <div><dt>Semaine tenue<small>tous tes jours de séance</small></dt><dd>{POINTS.semaine}</dd></div>
           </dl>
-          <p className="note">Une séance compte si elle dure au moins 15 minutes, avec la moitié des séries prévues. Une seule par jour.</p>
+          <p className="note">Une séance compte si elle dure au moins 15 minutes, avec la moitié des séries prévues. Une séance et un cardio comptent par jour.</p>
         </section>
         <a className="secondaire" href="#/salle">Retour à ma salle</a>
       </div>

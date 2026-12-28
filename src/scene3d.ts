@@ -22,6 +22,7 @@ const MOUVEMENTS: Record<string, string> = {
   'rowing-barre': 'row', 'tirage-horizontal': 'tirh', 'rowing-halteres': 'rowh', 'rowing-elastique': 'rowe', superman: 'sup', 'tirage-vertical': 'tirv', tractions: 'trac',
   elevations: 'lat', curl: 'curl', 'curl-elastique': 'curle', 'triceps-poulie': 'tri', 'dips-banc': 'dips', gainage: 'gain4', 'releve-jambes': 'jambes',
   course: 'run', velo: 'velo', corde: 'corde', skierg: 'ski', 'sled-push': 'spush', 'sled-pull': 'spull', 'burpee-saut': 'burpee', rameur: 'rameur', farmers: 'farm', 'fentes-sac': 'fentesac', 'wall-balls': 'wall',
+  'tapis-marche': 'marche', 'tapis-course': 'tapis', elliptique: 'elliptique', escalier: 'escalier', 'rameur-duree': 'rameur', 'skierg-duree': 'ski', 'course-duree': 'run',
 }
 /** Ces mouvements commencent par l'effort : la note haute sonne au départ, la note grave au retour. */
 const TIRER = ['sdt', 'trac', 'rowh', 'step', 'hip', 'swing', 'pont', 'mollets', 'mil', 'mile', 'lat', 'row', 'tirh', 'rowe', 'tirv', 'jambes', 'sup', 'curl', 'curle', 'tri']

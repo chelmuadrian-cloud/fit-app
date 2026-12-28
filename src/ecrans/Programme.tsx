@@ -4,10 +4,12 @@ import { conseiller } from '../donnees/coach'
 import { catalogue, MUSCLES, possible, texteMaterielExercice, type Catalogue, type Exercice, type Muscle, type Perso } from '../donnees/exercices'
 import { MATERIEL, type Profil } from '../donnees/profil'
 import {
-  changerLigne, changerSeance, creerProgramme, deplacer, enleverLigne, equivalents, LIMITES, minutes, musclesOublies, nouvelId, nouvelleLigne,
-  REGLAGES, signature, texteLigne, texteQuantite, texteRepos, toutRegler, type Ligne, type Programme as Prog, type Seance,
+  changerLigne, changerSeance, deplacer, enleverLigne, enleverSeance, equivalents, LIMITES, minutes, musclesOublies, nouvelId, nouvelleLigne,
+  REGLAGES, texteLigne, texteQuantite, texteRepos, toutRegler, type Ligne, type Programme as Prog, type Seance,
 } from '../donnees/programme'
-import { aller } from '../navigation'
+import { joursDe, poserSeance } from '../donnees/semaine'
+import { aller, remplacerPar } from '../navigation'
+import { Accueil, Case, ChoisirCardio, DeuxEntrees, Jours, LeMois, UnCardio, UnJour } from './Semaine'
 
 type Props = {
   d: Donnees
@@ -15,14 +17,13 @@ type Props = {
   /** annulable : le message affiché avec le bouton « Annuler ». */
   changer: (p: Prog, annulable?: string) => void
   changerPerso: (l: Perso[]) => Promise<void>
-  depart: ReactNode
   mode: ReactNode
   demarrer: (s: Seance) => void
 }
-type Contexte = Props & { profil: Profil; prog: Prog; cat: Catalogue }
+export type Contexte = Props & { profil: Profil; prog: Prog; cat: Catalogue }
 
 export function Programme(props: Props) {
-  const { d, page, changer } = props
+  const { d, page } = props
   if (!d.profil) {
     return (
       <div className="contenu">
@@ -37,8 +38,8 @@ export function Programme(props: Props) {
     return (
       <div className="contenu">
         <h1>Programme</h1>
-        <p className="intro">Ton profil est prêt. L’app te propose un programme avec tes réponses, et tu pourras tout changer.</p>
-        <button className="principal" onClick={() => changer(creerProgramme(d.profil!, cat))}>Créer mon programme</button>
+        <p className="intro">Ton profil est prêt. Comment veux-tu commencer ?</p>
+        <DeuxEntrees {...props} profil={d.profil} cat={cat} prog={null} />
       </div>
     )
   }
@@ -46,11 +47,17 @@ export function Programme(props: Props) {
   const [nom, a, b] = page
   const seance = c.prog.seances.find((s) => s.id === a)
   const ligne = seance?.exercices.find((l) => l.id === b)
+  const jour = /^[0-6]$/.test(a ?? '') ? Number(a) : undefined
+  if (nom === 'jour' && jour !== undefined) return <UnJour key={a} {...c} jour={jour} />
+  if (nom === 'cardio' && a && cat.get(a)?.cardio) return <UnCardio key={a} {...c} exercice={a} />
+  if (nom === 'cardio' || nom === 'ajout') return <ChoisirCardio {...c} jour={jour} />
+  if (nom === 'mois') return <LeMois {...c} />
+  if (nom === 'creer' && c.prog.seances.length < LIMITES.seances) return <Cocher {...c} jour={jour} />
   if (nom === 'reglages') return <ToutRegler {...c} />
   if (nom === 'nouveau') return <Nouveau {...c} />
   if (nom === 'seance' && seance) return <UneSeance key={seance.id} {...c} seance={seance} />
   if (nom === 'ligne' && seance && ligne) return <UneLigne {...c} seance={seance} ligne={ligne} />
-  if (nom === 'ajouter' && seance) return <Choisir {...c} seance={seance} />
+  if (nom === 'ajouter' && seance) return <Cocher {...c} seance={seance} />
   if (nom === 'remplacer' && seance && ligne) return <Choisir {...c} seance={seance} ligne={ligne} />
   return <Accueil {...c} />
 }
@@ -59,7 +66,7 @@ const minuscule = (l: string[]) => l.map((x) => x.toLowerCase()).join(', ')
 export const Fleche = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
 const DROITE = 'M9 5l7 7-7 7', HAUT = 'M5 15l7-7 7 7', BAS = 'M5 9l7 7 7-7'
 
-function Page({ titre, retour, children, nomRetour = 'Retour' }: { titre: ReactNode; retour: string; children: ReactNode; nomRetour?: string }) {
+export function Page({ titre, retour, children, nomRetour = 'Retour' }: { titre: ReactNode; retour: string; children: ReactNode; nomRetour?: string }) {
   return (
     <div className="contenu page">
       <a className="retour" href={`#/${retour}`}><Fleche d="M15 5l-7 7 7 7" />{nomRetour}</a>
@@ -82,60 +89,12 @@ function Deplacer({ i, n, nom, bouger }: { i: number; n: number; nom: string; bo
   )
 }
 
-function Accueil({ prog, cat, profil, changer, depart }: Contexte) {
-  const [range, setRange] = useState(false)
-  const oublies = musclesOublies(prog, cat, profil)
-  const n = prog.seances.length
-  return (
-    <div className="contenu">
-      <div className="tete">
-        <h1>Programme</h1>
-        {n > 1 && <Ordre actif={range} basculer={() => setRange(!range)} />}
-      </div>
-      {prog.base !== signature(profil) && (
-        <section className="carte">
-          <p>Ton profil a changé depuis la création de ce programme.</p>
-          <div className="boutons">
-            <button onClick={() => aller('programme/nouveau')}>Nouveau</button>
-            <button onClick={() => changer({ ...prog, base: signature(profil) })}>Garder</button>
-          </div>
-        </section>
-      )}
-      {depart}
-      {n === 0 && <p className="intro">Aucune séance pour l’instant.</p>}
-      <ul className="seances">
-        {prog.seances.map((s, i) => (
-          <li key={s.id} className="carte">
-            <a href={`#/programme/seance/${s.id}`}>
-              <h2>{s.nom}</h2>
-              <p className="note">{s.exercices.length === 0 ? 'Aucun exercice' : `${s.exercices.length} exercice${s.exercices.length > 1 ? 's' : ''}, environ ${minutes(s, cat)} min`}</p>
-              <p>{s.exercices.map((l) => cat.get(l.exercice)!.nom).join(', ')}</p>
-            </a>
-            {range ? <Deplacer i={i} n={n} nom={s.nom} bouger={(v) => changer({ ...prog, seances: deplacer(prog.seances, i, v) })} /> : <Fleche d={DROITE} />}
-          </li>
-        ))}
-      </ul>
-      {n > 0 && oublies.length > 0 && <p className="note">Pas travaillé dans la semaine : {minuscule(oublies.map((m) => MUSCLES[m]))}.</p>}
-      {n < LIMITES.seances && (
-        <button className="secondaire" onClick={() => {
-          const id = nouvelId()
-          changer({ ...prog, seances: [...prog.seances, { id, nom: `Séance ${n + 1}`, exercices: [] }] })
-          aller(`programme/seance/${id}`)
-        }}>Ajouter une séance</button>
-      )}
-      <div className="carte lignes simples">
-        {n > 0 && <a href="#/programme/reglages"><b>Régler séries et repos</b><Fleche d={DROITE} /></a>}
-        <a href="#/programme/nouveau"><b>Nouveau programme</b><Fleche d={DROITE} /></a>
-      </div>
-      {n > 0 && <p className="note">Durées estimées : 8 min d’échauffement, puis pour chaque exercice l’effort, les repos et 2 min d’installation.</p>}
-    </div>
-  )
-}
-
-function UneSeance({ prog, cat, seance: s, changer, d, demarrer, mode }: Contexte & { seance: Seance }) {
+function UneSeance({ prog, cat, profil, seance: s, changer, d, demarrer, mode }: Contexte & { seance: Seance }) {
   const [nom, setNom] = useState(s.nom)
   const [range, setRange] = useState(false)
   const n = s.exercices.length
+  const jours = joursDe(prog, { seance: s.id })
+  const oublies = musclesOublies(prog, cat, profil)
   const garderNom = () => {
     const x = nom.trim().slice(0, 40)
     if (!x) return setNom(s.nom)
@@ -149,11 +108,11 @@ function UneSeance({ prog, cat, seance: s, changer, d, demarrer, mode }: Context
     }>
       {n > 0 && (
         <div className="tete">
-          <p className="note">Environ {minutes(s, cat)} min</p>
+          <p className="note">Environ {minutes(s, cat)} min, échauffement compris</p>
           {n > 1 && <Ordre actif={range} basculer={() => setRange(!range)} />}
         </div>
       )}
-      {n === 0 && <p className="intro">Ajoute un premier exercice.</p>}
+      {n === 0 ? <p className="intro">Ajoute un premier exercice.</p> : <p className="note">Touche un exercice pour régler ses séries, ses répétitions et son repos.</p>}
       <ul className="exercices">
         {s.exercices.map((l, i) => {
           const e = cat.get(l.exercice)!
@@ -165,10 +124,16 @@ function UneSeance({ prog, cat, seance: s, changer, d, demarrer, mode }: Context
           )
         })}
       </ul>
+      {n < LIMITES.exercices && <button className={n > 0 ? 'secondaire' : 'principal'} onClick={() => aller(`programme/ajouter/${s.id}`)}>Ajouter des exercices</button>}
+      {n > 0 && oublies.length > 0 && <p className="note">Aucune de tes séances ne travaille : {minuscule(oublies.map((m) => MUSCLES[m]))}.</p>}
+      <section className="bloc">
+        <h2>Quels jours ?</h2>
+        <Jours nom="Jours de la séance" choisis={jours} basculer={(j) => changer(poserSeance(prog, s.id, j, !jours.includes(j), Date.now()))} />
+        <p className="note">Elle revient chaque semaine, les jours choisis.</p>
+      </section>
       {n > 0 && !d.encours && <section className="depart">{mode}<button className="principal" onClick={() => demarrer(s)}>Commencer cette séance</button></section>}
-      {n < LIMITES.exercices && <button className={n > 0 ? 'secondaire' : 'principal'} onClick={() => aller(`programme/ajouter/${s.id}`)}>Ajouter un exercice</button>}
       <button className="secondaire" onClick={() => {
-        changer({ ...prog, seances: prog.seances.filter((x) => x.id !== s.id) }, `« ${s.nom} » supprimée.`)
+        changer(enleverSeance(prog, s.id), `« ${s.nom} » supprimée.`)
         aller('programme')
       }}>Supprimer la séance</button>
     </Page>
@@ -232,55 +197,113 @@ function UneLigne({ prog, cat, seance: s, ligne: l, changer, d, profil }: Contex
 
 const sansAccent = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-function Choisir(c: Contexte & { seance: Seance; ligne?: Ligne }) {
-  const { prog, cat, profil, seance: s, ligne, changer, d, changerPerso } = c
-  const ancien = ligne && cat.get(ligne.exercice)
-  const [muscle, setMuscle] = useState<Muscle | 'cardio' | null>(null)
-  const [cherche, setCherche] = useState('')
-  const [tout, setTout] = useState(false)
-  const [creer, setCreer] = useState(false)
-  const retour = ligne ? `programme/ligne/${s.id}/${ligne.id}` : `programme/seance/${s.id}`
-  const prendre = (e: Exercice, dansProg = prog) => {
-    const n = nouvelleLigne(e, profil)
-    if (ligne && ancien) {
-      // même genre d'exercice : on garde les réglages choisis
-      const garde = ancien.unite === e.unite && ancien.gros === e.gros && !ancien.fixe && !e.fixe && ancien.charge === e.charge
-      changer(changerLigne(dansProg, s.id, ligne.id, garde ? { exercice: e.id } : { ...n, id: ligne.id }), `${ancien.nom} remplacé par ${e.nom}.`)
-    } else changer(changerSeance(dansProg, s.id, (y) => ({ ...y, exercices: [...y.exercices, n] })))
-    aller(`programme/seance/${s.id}`)
-  }
-  if (creer) return <Creer muscle={(muscle === 'cardio' ? null : muscle) ?? ancien?.muscles[0]} annuler={() => setCreer(false)} valider={async (p) => {
-    await changerPerso([...d.perso, p])
-    prendre(catalogue([p]).get(p.id)!)
-  }} />
-  const mots = sansAccent(cherche.trim())
-  const suggestions = ancien && !muscle && !mots && !tout
-  const liste = (suggestions ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) => tout || possible(e, profil)))
-    .filter((e) => e.id !== ancien?.id && (!muscle || (muscle === 'cardio' ? e.role === 'cardio' || e.role === 'atelier' : e.muscles.includes(muscle))) && (!mots || sansAccent(e.nom).includes(mots)))
-  const deja = new Set(s.exercices.map((l) => l.exercice))
-  liste.sort((x, y) => Number(deja.has(x.id)) - Number(deja.has(y.id)))
+function Filtre({ cherche, setCherche, muscle, setMuscle }: { cherche: string; setCherche: (x: string) => void; muscle: Groupe; setMuscle: (m: Groupe) => void }) {
   return (
-    <Page titre={ancien ? `Remplacer ${ancien.nom}` : 'Ajouter un exercice'} retour={retour} nomRetour={ancien ? ancien.nom : s.nom}>
+    <>
       <input type="search" placeholder="Chercher" aria-label="Chercher un exercice" value={cherche} onChange={(e) => setCherche(e.target.value)} />
       <div className="puces" role="group" aria-label="Muscle">
         <button aria-pressed={!muscle} onClick={() => setMuscle(null)}>Tous</button>
         {(Object.keys(MUSCLES) as Muscle[]).map((m) => <button key={m} aria-pressed={muscle === m} onClick={() => setMuscle(m)}>{MUSCLES[m]}</button>)}
         <button aria-pressed={muscle === 'cardio'} onClick={() => setMuscle('cardio')}>Cardio</button>
       </div>
-      {suggestions && <h2>Exercices équivalents</h2>}
+    </>
+  )
+}
+type Groupe = Muscle | 'cardio' | null
+const correspond = (e: Exercice, muscle: Groupe, mots: string) =>
+  (!muscle || (muscle === 'cardio' ? e.role === 'cardio' || e.role === 'atelier' : e.muscles.includes(muscle))) && (!mots || sansAccent(e.nom).includes(mots))
+const detail = (e: Exercice) => [minuscule(e.muscles.map((m) => MUSCLES[m])) || 'Cardio', texteMaterielExercice(e)].filter(Boolean).join(' · ')
+
+/** Créer une séance, ou en compléter une : on coche tout ce qu'on veut, puis on règle. */
+function Cocher(c: Contexte & { seance?: Seance; jour?: number }) {
+  const { prog, cat, profil, seance: s, jour, changer, d, changerPerso } = c
+  const [nom, setNom] = useState(`Séance ${prog.seances.length + 1}`)
+  const [coches, setCoches] = useState<string[]>([])
+  const [muscle, setMuscle] = useState<Groupe>(null)
+  const [cherche, setCherche] = useState('')
+  const [tout, setTout] = useState(false)
+  const [creer, setCreer] = useState(false)
+  if (creer) return <Creer muscle={muscle && muscle !== 'cardio' ? muscle : undefined} annuler={() => setCreer(false)} valider={async (p) => {
+    await changerPerso([...d.perso, p])
+    setCoches([...coches, p.id])
+    setMuscle(null)
+    setCherche('')
+    setCreer(false)
+  }} />
+  const mots = sansAccent(cherche.trim())
+  const deja = new Set(s?.exercices.map((l) => l.exercice))
+  const reste = LIMITES.exercices - (s?.exercices.length ?? 0)
+  const liste = [...cat.values()].filter((e) => !deja.has(e.id) && (tout || coches.includes(e.id) || possible(e, profil)) && correspond(e, muscle, mots))
+  const garder = () => {
+    const lignes = coches.map((id) => nouvelleLigne(cat.get(id)!, profil))
+    if (s) {
+      changer(changerSeance(prog, s.id, (y) => ({ ...y, exercices: [...y.exercices, ...lignes] })))
+      return remplacerPar(`programme/seance/${s.id}`)
+    }
+    const id = nouvelId()
+    const q = { ...prog, seances: [...prog.seances, { id, nom: nom.trim().slice(0, 40) || `Séance ${prog.seances.length + 1}`, exercices: lignes }] }
+    changer(jour === undefined ? q : poserSeance(q, id, jour, true, Date.now()))
+    remplacerPar(`programme/seance/${id}`)
+  }
+  return (
+    <Page titre={s ? 'Ajouter des exercices' : 'Créer une séance'} retour={s ? `programme/seance/${s.id}` : jour === undefined ? 'programme' : `programme/jour/${jour}`} nomRetour={s?.nom}>
+      {!s && <label>Nom de la séance<input value={nom} maxLength={40} autoComplete="off" enterKeyHint="done" onChange={(e) => setNom(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} /></label>}
+      <Filtre {...{ cherche, setCherche, muscle, setMuscle }} />
       <ul className="exercices">
-        {liste.map((e) => (
-          <li key={e.id}>
-            <button onClick={() => prendre(e)}>
-              <b>{e.nom}</b>
-              <span className="note">{[minuscule(e.muscles.map((m) => MUSCLES[m])) || 'Cardio', texteMaterielExercice(e), deja.has(e.id) ? 'déjà dans la séance' : ''].filter(Boolean).join(' · ')}</span>
-            </button>
-          </li>
-        ))}
+        {liste.map((e) => {
+          const oui = coches.includes(e.id)
+          return (
+            <li key={e.id}>
+              <button role="checkbox" aria-checked={oui} disabled={!oui && coches.length >= reste} onClick={() => setCoches(oui ? coches.filter((x) => x !== e.id) : [...coches, e.id])}>
+                <b>{e.nom}</b><span className="note">{detail(e)}</span>
+              </button>
+              <Case oui={oui} />
+            </li>
+          )
+        })}
       </ul>
       {liste.length === 0 && <p>Aucun exercice trouvé avec ces choix.</p>}
       <button className="secondaire" onClick={() => setCreer(true)}>Créer un exercice</button>
-      {(profil.lieu === 'maison' || ancien) && <button className="secondaire" onClick={() => setTout(!tout)}>{tout ? 'Voir ma sélection' : 'Voir tous les exercices'}</button>}
+      {profil.lieu === 'maison' && <button className="secondaire" onClick={() => setTout(!tout)}>{tout ? 'Voir ma sélection' : 'Voir tous les exercices'}</button>}
+      <div className="collant">
+        <button className="principal" disabled={!coches.length} onClick={garder}>{!coches.length ? 'Coche tes exercices' : s ? `Ajouter (${coches.length})` : `Créer avec ${coches.length} exercice${coches.length > 1 ? 's' : ''}`}</button>
+      </div>
+    </Page>
+  )
+}
+
+function Choisir(c: Contexte & { seance: Seance; ligne: Ligne }) {
+  const { prog, cat, profil, seance: s, ligne, changer, d, changerPerso } = c
+  const ancien = cat.get(ligne.exercice)!
+  const [muscle, setMuscle] = useState<Groupe>(null)
+  const [cherche, setCherche] = useState('')
+  const [tout, setTout] = useState(false)
+  const [creer, setCreer] = useState(false)
+  const prendre = (e: Exercice) => {
+    // même genre d'exercice : on garde les réglages choisis
+    const garde = ancien.unite === e.unite && ancien.gros === e.gros && !ancien.fixe && !e.fixe && ancien.charge === e.charge
+    changer(changerLigne(prog, s.id, ligne.id, garde ? { exercice: e.id } : { ...nouvelleLigne(e, profil), id: ligne.id }), `${ancien.nom} remplacé par ${e.nom}.`)
+    aller(`programme/seance/${s.id}`)
+  }
+  if (creer) return <Creer muscle={(muscle === 'cardio' ? null : muscle) ?? ancien.muscles[0]} annuler={() => setCreer(false)} valider={async (p) => {
+    await changerPerso([...d.perso, p])
+    prendre(catalogue([p]).get(p.id)!)
+  }} />
+  const mots = sansAccent(cherche.trim())
+  const suggestions = !muscle && !mots && !tout
+  const liste = (suggestions ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) => tout || possible(e, profil))).filter((e) => e.id !== ancien.id && correspond(e, muscle, mots))
+  const deja = new Set(s.exercices.map((l) => l.exercice))
+  liste.sort((x, y) => Number(deja.has(x.id)) - Number(deja.has(y.id)))
+  return (
+    <Page titre={`Remplacer ${ancien.nom}`} retour={`programme/ligne/${s.id}/${ligne.id}`} nomRetour={ancien.nom}>
+      <Filtre {...{ cherche, setCherche, muscle, setMuscle }} />
+      {suggestions && <h2>Exercices équivalents</h2>}
+      <ul className="exercices">
+        {liste.map((e) => <li key={e.id}><button onClick={() => prendre(e)}><b>{e.nom}</b><span className="note">{detail(e)}{deja.has(e.id) && ' · déjà dans la séance'}</span></button></li>)}
+      </ul>
+      {liste.length === 0 && <p>Aucun exercice trouvé avec ces choix.</p>}
+      <button className="secondaire" onClick={() => setCreer(true)}>Créer un exercice</button>
+      <button className="secondaire" onClick={() => setTout(!tout)}>{tout ? 'Voir ma sélection' : 'Voir tous les exercices'}</button>
     </Page>
   )
 }
@@ -312,7 +335,7 @@ function Creer({ muscle, valider, annuler }: { muscle?: Muscle; valider: (p: Per
         <label>On compte
           <select value={p.unite} onChange={(e) => setP({ ...p, unite: e.target.value as Perso['unite'] })}><option value="rep">Des répétitions</option><option value="s">Des secondes</option></select>
         </label>
-        <button className="principal">Ajouter à la séance</button>
+        <button className="principal">Garder cet exercice</button>
       </form>
     </div>
   )
@@ -334,12 +357,12 @@ function ToutRegler({ prog, cat, profil, changer }: Contexte) {
   )
 }
 
-function Nouveau({ prog, cat, profil, changer }: Contexte) {
+function Nouveau(c: Contexte) {
+  const n = c.prog.seances.length
   return (
     <Page titre="Nouveau programme" retour="programme" nomRetour="Programme">
-      <p className="intro">Il remplacera ton programme actuel ({prog.seances.length} séance{prog.seances.length > 1 ? 's' : ''}). Tu pourras annuler juste après.</p>
-      <button className="principal" onClick={() => { changer(creerProgramme(profil, cat), 'Nouveau programme créé.'); aller('programme') }}>Proposer un programme</button>
-      <button className="secondaire" onClick={() => { changer({ base: signature(profil), seances: [] }, 'Programme vidé.'); aller('programme') }}>Partir de zéro</button>
+      <p className="intro">Il remplacera {n > 1 ? `tes ${n} séances` : 'ton programme actuel'}. Ton cardio reste. Tu pourras annuler juste après.</p>
+      <DeuxEntrees {...c} />
       <a className="secondaire" href="#/moi">Changer mes réponses</a>
     </Page>
   )

@@ -22,7 +22,7 @@ export function lireAdresse(hash: string): Lieu {
   const f = /^#\/seance\/fin\/([a-z0-9]+)$/.exec(hash)
   if (f) return { fin: f[1] }
   // pages du programme : #/programme/seance/ID, #/programme/ligne/ID/ID…
-  const p = /^#\/programme\/([a-z0-9/]+)$/.exec(hash)
+  const p = /^#\/programme\/([a-z0-9/-]+)$/.exec(hash)
   if (p) return { ecran: 'programme', page: p[1].split('/') }
   if (hash === '#/progres/bilan') return { ecran: 'progres', page: ['bilan'] }
   if (hash === '#/moi/effacer') return { ecran: 'moi', page: ['effacer'] }
@@ -34,4 +34,8 @@ export function lireAdresse(hash: string): Lieu {
 
 export const aller = (ou: string) => {
   location.hash = `#/${ou}`
+}
+/** Comme aller, mais le bouton retour du téléphone ne revient pas sur l'écran quitté. */
+export const remplacerPar = (ou: string) => {
+  location.replace(`#/${ou}`)
 }

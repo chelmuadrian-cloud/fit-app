@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { catalogue, depuisPerso, EXERCICES, possible } from './exercices'
-import { DUREES, JOURS, MATERIEL, NIVEAUX, OBJECTIFS, type Profil } from './profil'
+import { DUREES, JOURS, MACHINES, MATERIEL, NIVEAUX, OBJECTIFS, type Profil } from './profil'
 import { changerLigne, creerProgramme, deplacer, duree, enleverLigne, equivalents, lireProgramme, musclesOublies, nouvelleLigne, texteLigne, texteRepos, toutRegler } from './programme'
 
 const cat = catalogue()
@@ -21,13 +21,16 @@ describe('programme proposé', () => {
   })
 
   it('reste possible, lisible et dans le temps pour tous les profils', () => {
-    const M = Object.keys(MATERIEL) as Profil['materiel']
+    // toutes les combinaisons de petit matériel, puis chaque machine seule et toutes ensemble
+    const tout = Object.keys(MATERIEL) as Profil['materiel']
+    const M = tout.filter((m) => m !== 'corde' && !MACHINES.includes(m))
+    const plus = [['corde'], ...MACHINES.map((m) => [m]), tout] as Profil['materiel'][]
     for (const objectif of Object.keys(OBJECTIFS) as Profil['objectif'][])
       for (const niveau of Object.keys(NIVEAUX) as Profil['niveau'][])
-        for (let b = -1; b < 2 ** M.length; b++)
+        for (let b = -1; b < 2 ** M.length + plus.length; b++)
           for (const jours of JOURS)
             for (const d of DUREES) {
-              const p: Profil = { ...base, objectif, niveau, jours, duree: d, lieu: b < 0 ? 'salle' : 'maison', materiel: M.filter((_, i) => b >= 0 && (b >> i) & 1) }
+              const p: Profil = { ...base, objectif, niveau, jours, duree: d, lieu: b < 0 ? 'salle' : 'maison', materiel: b >= 2 ** M.length ? plus[b - 2 ** M.length] : M.filter((_, i) => b >= 0 && (b >> i) & 1) }
               const g = creerProgramme(p, cat)
               const ou = JSON.stringify(p)
               expect(g.seances.length, ou).toBe(jours)
@@ -74,7 +77,7 @@ describe('modifications', () => {
     }
   })
   it('signale les muscles oubliés, seulement s’ils sont possibles', () => {
-    const vide = { base: '', seances: [] }
+    const vide = { base: '', seances: [], plan: [] }
     expect(musclesOublies(vide, cat, base)).toHaveLength(10)
     expect(musclesOublies(vide, cat, { ...base, lieu: 'maison' })).not.toContain('biceps')
     expect(musclesOublies(p, cat, base)).toEqual([])

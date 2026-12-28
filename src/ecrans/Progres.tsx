@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
-import { catalogue, pasPoids } from '../donnees/exercices'
+import { catalogue } from '../donnees/exercices'
 import { bilan } from '../donnees/coach'
 import {
   corrigerSerie, dateCourte, enleverSerie, FORMULES, mesures, nomMesure, parDate, points, records, resumeSeance, suivis, texteDate, texteMesure, type Mesure, type Suivi,
@@ -125,7 +125,7 @@ function UneSeanceFaite({ d, f, ecrire }: Props & { f: SeanceFaite }) {
                 {ouverte === cle && (
                   <div className="corriger">
                     {estCardio(f) ? <MinutesEtKm secondes={s.nombre} metres={s.distance} changer={(x) => ecrire({ seances: [corrigerSerie(f, i, k, x)] })} /> : <>
-                    {(s.poids !== null || (cat.get(e.exercice)?.charge ?? true)) && <Nombre nom="Poids" unite="kg" valeur={s.poids} pas={pasPoids(cat.get(e.exercice))} max={1000} vide changer={(poids) => ecrire({ seances: [corrigerSerie(f, i, k, { poids })] })} />}
+                    {(s.poids !== null || (cat.get(e.exercice)?.charge ?? true)) && <Nombre nom="Poids" unite="kg" valeur={s.poids} pas={1} max={1000} vide changer={(poids) => ecrire({ seances: [corrigerSerie(f, i, k, { poids })] })} />}
                     <Nombre nom="Nombre" unite={UNITES[e.unite]} valeur={s.nombre} pas={pasNombre(e.unite, s.nombre)} max={10_000} changer={(nombre) => nombre !== null && ecrire({ seances: [corrigerSerie(f, i, k, { nombre })] })} />
                     </>}
                     <button className="secondaire" onClick={() => {

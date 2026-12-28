@@ -4,6 +4,7 @@ import { totalGagne } from '../donnees/boutique'
 import { dateCourte } from '../donnees/progres'
 import { comptees, FAMILLES, trophees, type Famille, type Trophee } from '../donnees/trophees'
 import { donner } from '../partager'
+import { imageDepart } from './Boutique'
 import { CHIFFRE, dessinMedaille, metal } from './Medaille'
 import { Fleche } from './Programme'
 
@@ -24,7 +25,7 @@ export function Trophees({ d }: { d: Donnees }) {
   const partager = async () => {
     setEtat('')
     try {
-      const image = await imageDuMur(gagnes, comptees(d.historique).length, totalGagne(d.historique), d.photo?.image)
+      const image = await imageDuMur(gagnes, comptees(d.historique).length, totalGagne(d.historique), d.photo?.image ?? imageDepart(d))
       if ((await donner(new File([image], 'mur-des-champions.png', { type: 'image/png' }))) === 'telecharge') setEtat('Image créée : mur-des-champions.png')
     } catch (e) {
       console.warn('fit-app : image du mur impossible', e)
@@ -69,13 +70,13 @@ const charger = (src: string) =>
   })
 
 /** L'image à envoyer : la salle, les chiffres et les trophées gagnés. Aucun nom ni donnée personnelle. */
-async function imageDuMur(l: Trophee[], seances: number, points: number, photo?: string): Promise<Blob> {
+async function imageDuMur(l: Trophee[], seances: number, points: number, photo: string): Promise<Blob> {
   const COL = 3, L = 1080, HAUT = 880, SALLE = 800, CASE = 330, c = document.createElement('canvas'), g = c.getContext('2d')!
   c.width = L
   c.height = HAUT + Math.ceil(l.length / COL) * CASE + 110
   const titre = (px: number) => `700 ${px}px "Instrument Sans Variable", system-ui, sans-serif`, texte = (px: number) => `600 ${px}px "DM Sans Variable", system-ui, sans-serif`
   await Promise.all([document.fonts.load(titre(40)), document.fonts.load(texte(30))]).catch(() => {})
-  const fond = await charger(photo ?? `${import.meta.env.BASE_URL}salle-vide.webp`)
+  const fond = await charger(photo)
   g.fillStyle = '#11283e'
   g.fillRect(0, 0, L, c.height)
   g.drawImage(fond, 0, 0, fond.width, fond.width * (SALLE / L), 0, 0, L, SALLE)

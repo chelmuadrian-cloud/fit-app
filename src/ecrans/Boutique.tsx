@@ -18,6 +18,9 @@ export function Etoiles({ total }: { total: number }) {
   )
 }
 
+/** L'image livrée avec l'app : sans profil la salle seule, sinon le personnage choisi, en tenue noire. */
+export const imageDepart = (d: Donnees) => `${BASE}salle-${d.profil ? d.profil.personnage : 'vide'}.webp`
+
 /** La salle en image. La 3D ne travaille qu'après un achat ; l'image est ensuite gardée sur le téléphone. */
 export function VueSalle({ d, ecrire, titre }: { d: Donnees; ecrire: (x: Ecriture) => void; titre: string }) {
   const x = decor(d.boutique)
@@ -40,10 +43,10 @@ export function VueSalle({ d, ecrire, titre }: { d: Donnees; ecrire: (x: Ecritur
       })
     return () => { parti = true }
   }, [cle, aJour, echec])
-  const image = vide || !d.photo ? `${BASE}salle-vide.webp` : d.photo.image
+  const image = vide || !d.photo ? imageDepart(d) : d.photo.image
   return (
     <div className="salle">
-      <img src={image} alt={vide ? 'Ta salle, encore vide' : `Ta salle avec : ${[...OBJETS.filter((o) => possede(d.boutique, o.id)).map((o) => o.nom.toLowerCase()), 'ton personnage'].join(', ')}`} />
+      <img src={image} alt={vide ? d.profil ? 'Ta salle, encore vide, avec ton personnage' : 'Une salle vide' : `Ta salle avec : ${[...OBJETS.filter((o) => possede(d.boutique, o.id)).map((o) => o.nom.toLowerCase()), 'ton personnage'].join(', ')}`} />
       <h1>{titre}</h1>
       {!aJour && <p role="status">{echec === cle ? 'L’image n’a pas pu être refaite. Tes achats sont bien gardés.' : 'Installation…'}</p>}
     </div>

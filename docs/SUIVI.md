@@ -73,6 +73,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Progression : fourchette de répétitions (par exemple 8 à 12). Haut de la fourchette atteint partout : +2,5 kg proposés. Deux échecs de suite : allègement proposé. Sans matériel : plus de répétitions, puis une variante plus dure.
 - Fin de séance : une question, « facile, juste ou dur ? ».
 - Bips : validés le 27 décembre 2026. Mode Libre par défaut, mode Guidé au choix, voix en option.
+- Le personnage est dans la salle dès le départ (28 décembre 2026), en tenue noire : `salle-homme.webp` et `salle-femme.webp`, à refaire si la 3D de la salle change. Les objets s'ajoutent avec les points.
 - Enseigne : deux fois plus grande sur la page Ma salle seulement (demande du 28 décembre 2026), au-dessus de la tête du personnage. Taille normale pendant les séances.
 - Personnage : il suit le déroulement de la séance. Peau mate, sans brillance.
 - Salle : vide au départ. Les points viennent des séries réellement faites. Une séance trop rapide est gardée, sans points. Pas de hasard, pas d'argent réel, rien ne se perd.

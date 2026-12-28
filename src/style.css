@@ -249,7 +249,8 @@ dd { text-align: right; }
 /* Ma salle sur un seul écran : l'image se règle sur la place qui reste */
 .une-page { min-height: 100%; display: flex; flex-direction: column; }
 .une-page .salle { flex: 1000 1 120px; min-height: 120px; max-height: min(92vw, 560px); }
-.une-page .salle img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; object-position: 45% 70%; }
+.une-page .salle img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; object-position: 45% 20%; }
+@media (max-height: 700px) { .une-page .salle img { object-position: 45% 0; } }
 .une-page .contenu { flex: 1 0 auto; align-content: space-evenly; gap: 12px; padding: 6px 20px 14px; }
 .une-page .depart { gap: 8px; }
 .une-page .choix-mode { gap: 6px; }

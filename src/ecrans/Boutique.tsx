@@ -5,7 +5,7 @@ import { ouvrirScene } from '../scene3d'
 
 const BASE = import.meta.env.BASE_URL
 /** À changer quand la 3D de la salle change : les images gardées sont alors refaites. */
-const VERSION_IMAGE = 1
+const VERSION_IMAGE = 2
 const n = (x: number) => x.toLocaleString('fr-CH')
 export const texteEtoiles = (k: number) => `${k} étoile${k > 1 ? 's' : ''} sur 5`
 

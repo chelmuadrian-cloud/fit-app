@@ -90,6 +90,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Valeurs préremplies : le poids de la série précédente du jour, sinon le poids choisi dans le programme s'il a été changé depuis la dernière fois, sinon la progression, sinon la dernière fois, sinon la charge officielle Hyrox, sinon un départ prudent ; les répétitions de la même série la dernière fois.
 - Exercice en secondes : un toucher lance 5 s de mise en place, puis le chronomètre ; un autre l'arrête et note la durée.
 - Bips du repos : à 10 s de la fin, puis 3, 2, 1 et la fin. Ils laissent jouer la musique ; sur iPhone, le mode silencieux les coupe.
+- Écran de repos refait (retour du 28 décembre 2026) : « Continuer » passait pour un bouton d'enregistrement alors qu'il sautait la pause. Maintenant la carte dit « Série 1 notée » avec une coche, on corrige si besoin, et la suite part toute seule. En bas, trois gestes ensemble : −15 s, « Passer le repos », +15 s, pareils en Libre et en Guidé.
 - La séance ouverte est enregistrée à chaque geste, avec des dates : le repos continue même si l'app se ferme.
 - Remplacer pendant la séance ne vaut que pour ce jour-là. « Refaire la dernière série » corrige un toucher trop tôt.
 - Mode Guidé : 8 s de préparation, un bip par répétition (3 s, réglable de 2 à 5 s), jusqu'au maximum prévu, puis le repos et la suite. Toucher l'écran arrête la série et note les répétitions terminées. Une distance (course) se termine toujours en touchant l'écran.
@@ -114,7 +115,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 27 décembre 2026 : parcours utilisateur et rendu 3D validés, lancement du développement, étape 1.
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
-- 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0 (à essayer).
+- 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0, puis contrastes et écran de repos, version 0.17.1.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.

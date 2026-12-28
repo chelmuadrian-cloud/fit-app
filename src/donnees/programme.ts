@@ -5,9 +5,10 @@ import { lirePlan, proposerJours, type Case } from './semaine'
 export type Ligne = { id: string; exercice: string; series: number; min: number; max: number; repos: number }
 export type Seance = { id: string; nom: string; exercices: Ligne[] }
 /** base : les réponses qui ont servi à le créer, pour signaler un profil modifié depuis. plan : la semaine type, vide si rien n'est encore posé. */
-export type Programme = { base: string; seances: Seance[]; plan: Case[] }
+export type Programme = { id: string; nom: string; base: string; seances: Seance[]; plan: Case[] }
 
-export const LIMITES = { series: 10, repos: 600, quantite: { rep: 100, s: 10_800, m: 10_000 }, seances: 14, exercices: 30 } as const
+export const NOM_PROGRAMME = 'Mon programme'
+export const LIMITES = { programmes: 10, series: 10, repos: 600, quantite: { rep: 100, s: 10_800, m: 10_000 }, seances: 14, exercices: 30 } as const
 
 let compteur = 0
 export const nouvelId = () => `${Date.now().toString(36)}${(compteur++).toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -103,7 +104,7 @@ export function creerProgramme(p: Profil, cat: Catalogue, t = Date.now(), cardio
     while (s.exercices.length > 2 && duree(s, cat) > p.duree * 60 * 1.1) s.exercices.pop()
     return s
   })
-  return proposerJours({ base: signature(p), seances, plan: cardio.filter((c) => 'cardio' in c) }, t)
+  return proposerJours({ id: nouvelId(), nom: NOM_PROGRAMME, base: signature(p), seances, plan: cardio.filter((c) => 'cardio' in c) }, t)
 }
 
 /** Muscles jamais travaillés dans la semaine, parmi ceux qu'on peut travailler avec le matériel. */
@@ -132,6 +133,18 @@ export const deplacer = <T,>(l: T[], de: number, vers: number): T[] => {
 export const changerSeance = (p: Programme, id: string, f: (s: Seance) => Seance): Programme => ({ ...p, seances: p.seances.map((s) => (s.id === id ? f(s) : s)) })
 export const changerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
   changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map((l) => (l.id === ligne ? { ...l, ...x } : l)) }))
+export const programmeVide = (nom: string, p: Profil): Programme => ({ id: nouvelId(), nom, base: signature(p), seances: [], plan: [] })
+/** Une copie indépendante : tout reçoit un nouvel identifiant, pour ne pas mélanger ce qui est fait dans l'un et dans l'autre. */
+export function dupliquer(p: Programme, nom: string, t: number): Programme {
+  const ids = new Map(p.seances.map((s) => [s.id, nouvelId()]))
+  return {
+    ...p, id: nouvelId(), nom: nom.slice(0, 40),
+    seances: p.seances.map((s) => ({ ...s, id: ids.get(s.id)!, exercices: s.exercices.map((l) => ({ ...l, id: nouvelId() })) })),
+    plan: p.plan.map((c) => ({ ...c, id: nouvelId(), le: t, ...('seance' in c && { seance: ids.get(c.seance)! }) })),
+  }
+}
+/** Le programme qu'on se met à suivre : ses jours d'avant aujourd'hui ne sont pas « pas faits ». */
+export const debuter = (p: Programme, t: number): Programme => ({ ...p, plan: p.plan.map((c) => ({ ...c, le: t })) })
 export const enleverSeance = (p: Programme, id: string): Programme => ({ ...p, seances: p.seances.filter((s) => s.id !== id), plan: p.plan.filter((c) => !('seance' in c && c.seance === id)) })
 export const enleverLigne = (p: Programme, seance: string, ligne: string): Programme =>
   changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.filter((l) => l.id !== ligne) }))
@@ -172,7 +185,10 @@ export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
     seances.push({ id: s.id, nom: s.nom.slice(0, 40), exercices })
   }
   const plan = lirePlan(p.plan, seances, cat)
-  return plan && { base: p.base, seances, plan }
+  // avant la version 0.13 : un seul programme, sans nom
+  const { id: cle = 'principal', nom = NOM_PROGRAMME } = p
+  if (typeof cle !== 'string' || !/^[a-z0-9]+$/.test(cle) || typeof nom !== 'string' || !nom || nom.length > 40) return null
+  return plan && { id: cle, nom, base: p.base, seances, plan }
 }
 
 /* ---- Textes ---- */

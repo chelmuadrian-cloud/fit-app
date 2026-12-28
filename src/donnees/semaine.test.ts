@@ -10,11 +10,11 @@ import { cleSaut, etatSemaine, joursDe, joursPrevus, journee, lundi, mois, numer
 import { trophees } from './trophees'
 
 const cat = catalogue()
-const profil: Profil = { objectif: 'muscle', niveau: 'moyen', lieu: 'salle', materiel: [], jours: 3, duree: 60, personnage: 'homme', but: null }
+const profil: Profil = { objectif: 'muscle', niveau: 'moyen', lieu: 'salle', materiel: [], jours: 3, duree: 60, personnage: 'homme', cibles: [] }
 /** lundi 4 janvier 2027, 10 h, puis les jours suivants */
 const jour = (n: number, h = 10) => new Date(2027, 0, 4 + n, h).getTime()
 const ligne = (id: string, exercice: string) => ({ id, exercice, series: 3, min: 8, max: 12, repos: 90 })
-const p0: Programme = { base: '', plan: [], seances: [{ id: 's1', nom: 'Séance 1', exercices: [ligne('a', 'developpe')] }, { id: 's2', nom: 'Séance 2', exercices: [ligne('b', 'squat')] }] }
+const p0: Programme = { id: 'p', nom: 'P', base: '', plan: [], seances: [{ id: 's1', nom: 'Séance 1', exercices: [ligne('a', 'developpe')] }, { id: 's2', nom: 'Séance 2', exercices: [ligne('b', 'squat')] }] }
 /** s1 lundi, s2 mercredi, rameur tous les jours, marche dimanche : la semaine demandée */
 const p = poserCardio(poserCardio(poserSeance(poserSeance(p0, 's1', 0, true, jour(-7)), 's2', 2, true, jour(-7)), 'rameur-duree', 20, [0, 1, 2, 3, 4, 5, 6], jour(-7)), 'tapis-marche', 30, [6], jour(-7))
 const faite = (seance: string, debut: number): SeanceFaite => ({ id: `f${debut}`, seance, nom: 'x', debut, fin: debut + 30 * 60_000, ressenti: null, exercices: [{ exercice: 'developpe', nom: 'x', unite: 'rep', series: [1, 2, 3].map((k) => ({ poids: 50, nombre: 10, le: debut + k * 9 * 60_000 })) }], prevu: { series: 3, jours: 2 } })
@@ -75,7 +75,7 @@ describe('aujourd’hui et jour raté', () => {
   it('annonce la suite un jour de repos, et ignore une séance vide', () => {
     const q = poserSeance(p0, 's1', 0, true, jour(-7))
     expect(journee(q, [faite('s1', jour(0))], [], jour(3))).toMatchObject({ aFaire: [], manquee: null, prochaine: { seance: 's1' } })
-    const vide: Programme = { base: '', plan: [], seances: [{ id: 'v', nom: 'Vide', exercices: [] }] }
+    const vide: Programme = { id: 'v', nom: 'V', base: '', plan: [], seances: [{ id: 'v', nom: 'Vide', exercices: [] }] }
     expect(journee(poserSeance(vide, 'v', 0, true, jour(-7)), [], [], jour(0))).toMatchObject({ aFaire: [], prochaine: null })
   })
   it('compte juste aux changements d’heure', () => {
@@ -134,11 +134,11 @@ describe('cardio', () => {
 })
 
 describe('sauvegarde', () => {
-  const d = { profil, programme: p, perso: [], historique: [cardio(jour(0))], boutique: { achats: [], haut: '', bas: '' }, buts: [] }
+  const d = { profil, programme: p, autres: [], pesees: [], perso: [], historique: [cardio(jour(0))], boutique: { achats: [], haut: '', bas: '' }, buts: [] }
   it('garde la semaine et le cardio, et relit une sauvegarde au format 5', () => {
     const boutique = lireDonnees({ profil, programme: null })!.boutique
     const s = JSON.parse(JSON.stringify(creerSauvegarde({ ...d, boutique })))
-    expect(s.format).toBe(6)
+    expect(s.format).toBe(7)
     expect(lireSauvegarde(JSON.stringify(s))).toMatchObject({ sauvegarde: { programme: p, historique: d.historique } })
     delete s.programme.plan
     s.format = 5

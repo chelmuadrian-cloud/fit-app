@@ -50,9 +50,32 @@ window.Scene3D={ouvrir:()=>pret??=(async()=>{
   Fit3D.uni.uZ.value=ea(c.force);S.draw(c.ph,w,h,0,dpr,true,1);
   const f=c.f??1;if(f!=fond){fond=f;cv.style.opacity=f}
   if(dt<.5&&++nb>20){lent=lent*.93+dt*.07;if(nb%45==0&&lent>.045&&dpr>1.05){dpr=Math.max(1,dpr*.82);lent=.03}}};
- /* une image de Ma salle : le personnage debout au milieu de ses objets */
- const photo=async(e,w,h)=>{cancelAnimationFrame(id0);S.corps(e.perso);await S.pret();habiller(e);S.load('sqc',e.perso);S.M={...MOUV.sqc,at:(ph,b)=>debout(b,.4),cam:[9,1.27,7.7,5,-.35,0,.17]};S.c.fov=36;S.tm=0;Fit3D.uni.uZ.value=0;cv.style.opacity=fond=1;Salle.photo=true;const seul=e.sans?S.s.children.filter(o=>o==S.B.g):[],voir=v=>{seul.forEach(o=>o.visible=v);if(e.sans)ombres.forEach(o=>o.visible=v)};voir(false);/* sur la page Ma salle, l'enseigne est deux fois plus grande, au-dessus de la tête */const enseigne=(k,y)=>{const o=S.s.getObjectByName('enseigne');o.scale.set(k,k,1);o.position.y=y};enseigne(2,2.12);S.draw(0,w,h,0,1,true,1);S.draw(0,w,h,0,1,true,1);voir(true);enseigne(1,1.77);Salle.photo=false;S.c.fov=26;return cv.toDataURL('image/jpeg',.88)};
- return{canvas:cv,photo,textures:()=>S.pret(),
+ /* Ma salle : le personnage debout au milieu de ses objets. L'enseigne y est deux fois plus grande, au-dessus de la tête. */
+ const enseigne=(k,y)=>{const o=S.s.getObjectByName('enseigne');o.scale.set(k,k,1);o.position.y=y},AZ=9;
+ const enSalle=(e,a)=>{S.corps(e.perso);habiller(e);S.load('sqc',e.perso);S.M={...MOUV.sqc,at:(ph,b)=>debout(b,.4),cam:[a,1.27,7.7,5,-.35,0,.17]};S.tm=0;Fit3D.uni.uZ.value=0;S.c.fov=36;enseigne(2,2.12);if(fond!=1){fond=1;cv.style.opacity=1}};
+ const sortir=()=>{enseigne(1,1.77);S.c.fov=26;S.cadre=0;S.c.clearViewOffset();cv.style.background='#231c18'};
+ const photo=async(e,w,h)=>{cancelAnimationFrame(id0);await S.pret();enSalle(e,e.az??AZ);Salle.photo=true;const seul=e.sans?S.s.children.filter(o=>o==S.B.g):[],voir=v=>{seul.forEach(o=>o.visible=v);if(e.sans)ombres.forEach(o=>o.visible=v)};voir(false);S.draw(0,w,h,0,1,true,1);S.draw(0,w,h,0,1,true,1);voir(true);const im=cv.toDataURL('image/jpeg',.88);sortir();Salle.photo=false;vue?.();return im};
+ /* La salle se tourne au doigt, entre deux butées : au-delà on verrait derrière les murs. Rien n'est calculé tant qu'on ne bouge pas. */
+ const MIN=-18,MAX=65,calme=matchMedia('(prefers-reduced-motion: reduce)');let vue=null;
+ const tourner=(hote,lire,surTour)=>{let az=AZ,v=0,doigt=null,rq=0,avant=0,lente=0,qual=dpr,fini=false,perdu=false;cancelAnimationFrame(id0);etat=null;
+  /* passé la butée, ça résiste puis revient */
+  const vu=()=>az<MIN?MIN-6*(1-Math.exp((az-MIN)/12)):az>MAX?MAX+6*(1-Math.exp((MAX-az)/12)):az;
+  const peindre=net=>{const w=hote.clientWidth,h=hote.clientHeight;if(fini||perdu||w<40||h<40)return;const[px,py]=hote.cadrage?.()??[.45,.2],k=Math.max(w/1100,h/900),W=1100*k,H=900*k;
+   enSalle(lire(),vu());cv.style.background='none';S.cadre=11/9;S.c.setViewOffset(W,H,(W-w)*px,(H-h)*py,w,h);Salle.photo=net;S.draw(0,w,h,0,net?dpr:qual,true,1);Salle.photo=false};
+  const pas=t=>{rq=0;const dt=Math.min(.05,(t-avant)/1000);const reel=(t-avant)/1000;avant=t;if(reel<.3){lente=lente*.85+reel*.15;if(lente>.042&&qual>1){qual=Math.max(1,qual*.8);lente=.02}}
+   if(!doigt){const but=az<MIN?MIN:az>MAX?MAX:null;if(but!=null){az+=(but-az)*(1-Math.exp(-dt*11));v=0;if(Math.abs(but-az)<.05)az=but}else{az+=v*dt;v*=Math.exp(-dt*3.6);if(Math.abs(v)<1.5)v=0}}
+   const bouge=doigt||v||az<MIN||az>MAX;peindre(!bouge);if(bouge&&!doigt)lancer()};
+  const lancer=()=>{if(!rq&&!fini)rq=requestAnimationFrame(pas)};
+  const bas=e=>{if(doigt||e.button)return;doigt={id:e.pointerId,x:e.clientX,t:e.timeStamp,x0:e.clientX,pris:false};v=0},
+   va=e=>{if(!doigt||e.pointerId!=doigt.id)return;if(!doigt.pris){if(Math.abs(e.clientX-doigt.x0)<6)return;doigt.pris=true;doigt.x=e.clientX;doigt.t=e.timeStamp;try{hote.setPointerCapture(e.pointerId)}catch{}surTour?.();return}
+    const d=(doigt.x-e.clientX)*96/Math.max(300,hote.clientWidth),dt=Math.max(1,e.timeStamp-doigt.t)/1000;az=Math.max(MIN-60,Math.min(MAX+60,az+d));v=v*.6+Math.max(-220,Math.min(220,d/dt))*.4;doigt.x=e.clientX;doigt.t=e.timeStamp;lancer()},
+   haut=e=>{if(!doigt||e.pointerId!=doigt.id)return;const pris=doigt.pris;if(calme.matches||e.type!='pointerup'||e.timeStamp-doigt.t>90)v=0;doigt=null;if(pris)lancer()},
+   touche=e=>{const d={ArrowLeft:-10,ArrowRight:10}[e.key];if(!d)return;e.preventDefault();v=0;az=Math.max(MIN,Math.min(MAX,az+d));surTour?.();lancer()},
+   perte=e=>{e.preventDefault();perdu=true;cv.style.visibility='hidden'},retour=()=>{perdu=false;cv.style.visibility='';lancer()};
+  const ev=[[hote,'pointerdown',bas],[hote,'pointermove',va],[hote,'pointerup',haut],[hote,'pointercancel',haut],[hote,'lostpointercapture',haut],[hote,'keydown',touche],[cv,'webglcontextlost',perte],[cv,'webglcontextrestored',retour]];ev.forEach(([o,n,f])=>o.addEventListener(n,f));
+  const ro=new ResizeObserver(()=>peindre(true));vue=()=>peindre(true);hote.append(cv);cv.style.opacity=fond=1;peindre(true);ro.observe(hote);
+  return{rafraichir:()=>peindre(true),angle:()=>vu(),arreter(){if(fini)return;fini=true;vue=null;cancelAnimationFrame(rq);ro.disconnect();ev.forEach(([o,n,f])=>o.removeEventListener(n,f));cv.style.visibility='';sortir();cv.remove()}}};
+ return{canvas:cv,photo,tourner,textures:()=>S.pret(),
   /** f rend l'état de la séance à chaque image */
   montrer(f){etat=f;S.corps(f().perso);cancelAnimationFrame(id0);id0=requestAnimationFrame(image)},
   arreter(){etat=null;cancelAnimationFrame(id0);cv.remove()},

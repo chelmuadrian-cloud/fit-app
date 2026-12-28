@@ -82,12 +82,13 @@ export function records(s: Suivi): Record_[] {
   return r
 }
 
-const EXERCICE_DU_BUT: Record<But['quoi'], string> = { tractions: 'tractions', pompes: 'pompes', gainage: 'gainage', squat: 'squat', developpe: 'developpe', souleve: 'souleve' }
+/** L'exercice qui fait avancer un but. Le poids du corps n'en a pas : ce sont les pesées. */
+export const exerciceDuBut = (q: But['quoi']): string | null => (q === 'poids' ? null : q === 'halteres' ? 'developpe-halteres' : q.replace(/-(min|km)$/, ''))
 /** Où en est la personne par rapport à son but : sa meilleure série, ou son poids le plus lourd. */
 export function avancement(b: But, h: SeanceFaite[]): { atteint: number; part: number; texte: string } {
-  const s = suivis(h).find((x) => x.id === EXERCICE_DU_BUT[b.quoi])
-  const m: Mesure = BUTS[b.quoi].unite === 'kg' ? 'poids' : 'nombre'
-  const atteint = s ? points(s, m).reduce((x, p) => Math.max(x, p.valeur), 0) : 0
+  const id = exerciceDuBut(b.quoi), u = BUTS[b.quoi].unite
+  const series = h.flatMap((f) => f.exercices.filter((e) => e.exercice === id).flatMap((e) => e.series))
+  const atteint = Math.max(0, ...series.map((s) => (u === 'kg' ? s.poids ?? 0 : u === 'km' ? (s.distance ?? 0) / 1000 : u === 'minutes' ? Math.round(s.nombre / 6) / 10 : s.nombre)))
   return { atteint, part: Math.min(1, atteint / b.valeur), texte: `${texteNombre(atteint)} sur ${texteNombre(b.valeur)} ${BUTS[b.quoi].unite}` }
 }
 

@@ -6,7 +6,7 @@ import { changerLigne, creerProgramme, deplacer, duree, enleverLigne, equivalent
 const cat = catalogue()
 /** les espaces insécables évitent une coupure de ligne entre un nombre et son unité */
 const normal = (x: string) => x.replaceAll('\u00a0', ' ')
-const base: Profil = { objectif: 'muscle', niveau: 'moyen', lieu: 'salle', materiel: [], jours: 3, duree: 60, personnage: 'homme', but: null }
+const base: Profil = { objectif: 'muscle', niveau: 'moyen', lieu: 'salle', materiel: [], jours: 3, duree: 60, personnage: 'homme', cibles: [] }
 const noms = (p: Partial<Profil>) => creerProgramme({ ...base, ...p }, cat).seances.map((s) => s.nom)
 
 describe('programme proposé', () => {
@@ -77,7 +77,7 @@ describe('modifications', () => {
     }
   })
   it('signale les muscles oubliés, seulement s’ils sont possibles', () => {
-    const vide = { base: '', seances: [], plan: [] }
+    const vide = { id: 'p', nom: 'P', base: '', seances: [], plan: [] }
     expect(musclesOublies(vide, cat, base)).toHaveLength(10)
     expect(musclesOublies(vide, cat, { ...base, lieu: 'maison' })).not.toContain('biceps')
     expect(musclesOublies(p, cat, base)).toEqual([])

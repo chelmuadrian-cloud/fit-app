@@ -221,7 +221,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
           </div>
         )}
         {n > 0 && <button className="secondaire" onClick={finir}>Terminer la séance</button>}
-        <button className="secondaire" onClick={() => aller('salle')}>Revenir plus tard</button>
+        <button className="secondaire" onClick={() => aller('programme')}>Revenir plus tard</button>
         {!sur ? <button className="lien" onClick={() => setSur(true)}>Supprimer cette séance</button> : (
           <section className="carte">
             <p>{n > 0 ? `Les ${n} séries notées seront perdues.` : 'Rien n’est noté dans cette séance.'}</p>

@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { catalogue, pasPoids } from '../donnees/exercices'
-import { BUTS } from '../donnees/profil'
 import { bilan } from '../donnees/coach'
 import {
-  avancement, corrigerSerie, dateCourte, enleverSerie, FORMULES, mesures, nomMesure, parDate, points, records, resumeSeance, suivis, texteDate, texteMesure, type Mesure, type Suivi,
+  corrigerSerie, dateCourte, enleverSerie, FORMULES, mesures, nomMesure, parDate, points, records, resumeSeance, suivis, texteDate, texteMesure, type Mesure, type Suivi,
 } from '../donnees/progres'
 import { estCardio, texteNombre, texteSeries, type SeanceFaite } from '../donnees/seance'
 import { joursPrevus } from '../donnees/semaine'
 import { aller } from '../navigation'
 import { Graphique } from './Graphique'
+import { Barres } from './Objectifs'
 import { Fleche } from './Programme'
 import { MinutesEtKm, Nombre, pasNombre, Ressentis, UNITES } from './Seance'
 
@@ -29,18 +29,10 @@ export function Progres(props: Props) {
     const s = liste.find((x) => x.id === page[1])
     if (s) return <UnExercice key={s.id} s={s} />
   }
-  const but = d.profil?.but
-  const ou = but && avancement(but, d.historique)
   return (
     <div className="contenu">
       <h1>Progrès</h1>
-      {but && ou && (
-        <section className="carte">
-          <h2>{ou.part >= 1 ? 'But atteint' : 'Mon but'} : {BUTS[but.quoi].nom.toLowerCase()}</h2>
-          <div className="avance large" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ou.part * 100)}><i style={{ width: `${ou.part * 100}%` }} /></div>
-          <p>{ou.texte}</p>
-        </section>
-      )}
+      {!!d.profil?.cibles.length && <section className="carte"><h2>Mes objectifs</h2><Barres d={d} /></section>}
       {d.historique.length === 0 ? (
         <p className="intro">Tes séances, tes courbes et tes records apparaîtront ici après ta première séance.</p>
       ) : (

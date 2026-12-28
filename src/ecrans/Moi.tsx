@@ -1,15 +1,17 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState } from 'react'
 import { reunir } from '../donnees/boutique'
 import { reunirButs } from '../donnees/trophees'
 import { donner } from '../partager'
 import type { Donnees, Ecriture } from '../donnees/base'
-import { BUTS, LIEUX, NIVEAUX, OBJECTIFS, PERSONNAGES, lireBut, texteBut, texteMateriel, type But, type Profil } from '../donnees/profil'
+import { LIEUX, NIVEAUX, OBJECTIFS, PERSONNAGES, texteBut, texteMateriel, type Profil } from '../donnees/profil'
 import { creerSauvegarde, lireSauvegarde, nomFichier, type Sauvegarde } from '../donnees/sauvegarde'
+import { reunirPesees } from '../donnees/objectifs'
 import { installee, Installer } from './Installer'
+import { MesObjectifs } from './Objectifs'
 
-type Props = { d: Donnees; pret: boolean; enregistrer: (x: Ecriture) => Promise<void> }
+type Props = { d: Donnees; pret: boolean; ecrire: (x: Ecriture, a?: { texte: string; refaire: Ecriture }) => void; enregistrer: (x: Ecriture) => Promise<void> }
 
-export function Moi({ d, pret, enregistrer }: Props) {
+export function Moi({ d, pret, ecrire, enregistrer }: Props) {
   const { profil } = d
   return (
     <div className="contenu">
@@ -17,7 +19,7 @@ export function Moi({ d, pret, enregistrer }: Props) {
       {profil ? (
         <>
           <Reponses p={profil} />
-          <ButPrecis but={profil.but} enregistrer={(but) => enregistrer({ profil: { ...profil, but } })} />
+          <MesObjectifs d={d} ecrire={ecrire} />
         </>
       ) : (
         <>
@@ -52,7 +54,7 @@ export function Effacer({ d, effacer }: { d: Donnees; effacer: () => Promise<voi
       <p>L’app repart comme à la première ouverture.</p>
       <section className="carte">
         <dl>
-          <div><dt>Profil et programme</dt><dd>effacés</dd></div>
+          <div><dt>Profil et programmes</dt><dd>effacés</dd></div>
           <div><dt>Séances et trophées</dt><dd>{n ? `${n} séance${n > 1 ? 's' : ''}` : 'aucune séance'}</dd></div>
           <div><dt>Points et achats</dt><dd>{a ? `${a} achat${a > 1 ? 's' : ''}` : 'aucun achat'}</dd></div>
         </dl>
@@ -89,53 +91,9 @@ function Reponses({ p }: { p: Profil }) {
   )
 }
 
-function ButPrecis({ but, enregistrer }: { but: But | null; enregistrer: (b: But | null) => Promise<void> }) {
-  const [ouvert, setOuvert] = useState(false)
-  const [quoi, setQuoi] = useState<But['quoi']>(but?.quoi ?? 'tractions')
-  const [valeur, setValeur] = useState(but ? String(but.valeur).replace('.', ',') : '')
-  const [erreur, setErreur] = useState('')
-  const valider = async (e: FormEvent) => {
-    e.preventDefault()
-    const b = lireBut(quoi, Number(valeur.trim().replace(',', '.')))
-    if (!b) return setErreur(`Écris un nombre entre 1 et ${BUTS[quoi].max}.`)
-    await enregistrer(b)
-    setOuvert(false)
-  }
-  return (
-    <section className="carte">
-      <h2>But précis <span className="note">(facultatif)</span></h2>
-      {!ouvert ? (
-        <>
-          <p>{but ? texteBut(but) : 'Par exemple 10 tractions, ou 80 kg au squat.'}</p>
-          <div className="boutons">
-            <button type="button" onClick={() => { setErreur(''); setOuvert(true) }}>{but ? 'Modifier' : 'Choisir un but'}</button>
-            {but && <button type="button" onClick={() => { setValeur(''); void enregistrer(null) }}>Enlever</button>}
-          </div>
-        </>
-      ) : (
-        <form onSubmit={valider} noValidate>
-          <label>Exercice
-            <select value={quoi} onChange={(e) => { setQuoi(e.target.value as But['quoi']); setErreur('') }}>
-              {Object.entries(BUTS).map(([k, b]) => <option key={k} value={k}>{b.nom}</option>)}
-            </select>
-          </label>
-          <label>Nombre ({BUTS[quoi].unite})
-            <input inputMode="decimal" autoComplete="off" value={valeur} onChange={(e) => { setValeur(e.target.value); setErreur('') }} aria-invalid={!!erreur} aria-describedby="err-but" />
-          </label>
-          <p id="err-but" role="alert" className="erreur">{erreur}</p>
-          <div className="boutons">
-            <button className="principal">Enregistrer</button>
-            <button type="button" onClick={() => setOuvert(false)}>Annuler</button>
-          </div>
-        </form>
-      )}
-    </section>
-  )
-}
-
 const resume = (s: Sauvegarde) => {
-  const n = s.programme?.seances.length ?? 0
-  return `${n ? `Programme de ${n} séance${n > 1 ? 's' : ''}` : 'Pas de programme'}${s.perso.length ? `, ${s.perso.length} exercice${s.perso.length > 1 ? 's' : ''} à toi` : ''}${s.historique.length ? `, ${s.historique.length} séance${s.historique.length > 1 ? 's faites' : ' faite'}` : ''}${s.boutique.achats.length ? `, ${s.boutique.achats.length} achat${s.boutique.achats.length > 1 ? 's' : ''}` : ''}.`
+  const n = s.autres.length + (s.programme ? 1 : 0)
+  return `${n ? `${n} programme${n > 1 ? 's' : ''}` : 'Pas de programme'}${s.perso.length ? `, ${s.perso.length} exercice${s.perso.length > 1 ? 's' : ''} à toi` : ''}${s.historique.length ? `, ${s.historique.length} séance${s.historique.length > 1 ? 's faites' : ' faite'}` : ''}${s.boutique.achats.length ? `, ${s.boutique.achats.length} achat${s.boutique.achats.length > 1 ? 's' : ''}` : ''}.`
 }
 
 async function donnerFichier(d: Donnees) {
@@ -147,7 +105,7 @@ async function donnerFichier(d: Donnees) {
   return `Fichier créé : ${fichier.name}`
 }
 
-function MesDonnees({ d, enregistrer }: Omit<Props, 'pret'>) {
+function MesDonnees({ d, enregistrer }: Pick<Props, 'd' | 'enregistrer'>) {
   const { profil } = d
   const [message, setMessage] = useState('')
   const [erreur, setErreur] = useState('')
@@ -169,11 +127,11 @@ function MesDonnees({ d, enregistrer }: Omit<Props, 'pret'>) {
           <p><b>Sauvegarde du {new Date(lue.creeLe).toLocaleString('fr-CH', { dateStyle: 'long', timeStyle: 'short' })}</b></p>
           <p>
             {resume(lue)} {OBJECTIFS[lue.profil!.objectif].nom}, {NIVEAUX[lue.profil!.niveau].nom.toLowerCase()}, {LIEUX[lue.profil!.lieu].nom.toLowerCase()}, {lue.profil!.jours} jours de {lue.profil!.duree} minutes.
-            {lue.profil!.but && ` But précis, ${texteBut(lue.profil!.but).toLowerCase()}.`}
+            {lue.profil!.cibles.length > 0 && ` Objectifs : ${lue.profil!.cibles.map(texteBut).join(', ')}.`}
           </p>
-          {profil && <p className="attention">Ton profil et ton programme actuels seront remplacés. Tes séances sont gardées, celles du fichier s’y ajoutent, comme tes achats et tes trophées.</p>}
+          {profil && <p className="attention">Ton profil et tes programmes actuels seront remplacés. Tes séances sont gardées, celles du fichier s’y ajoutent, comme tes achats et tes trophées.</p>}
           <div className="boutons">
-            <button type="button" className="principal" onClick={async () => { await enregistrer({ profil: lue.profil, programme: lue.programme, perso: lue.perso, seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts) }); setLue(null); setMessage('Sauvegarde restaurée.') }}>{profil ? 'Remplacer' : 'Restaurer'}</button>
+            <button type="button" className="principal" onClick={async () => { await enregistrer({ profil: lue.profil, programme: lue.programme, autres: lue.autres, pesees: reunirPesees(d.pesees, lue.pesees), perso: lue.perso, seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts) }); setLue(null); setMessage('Sauvegarde restaurée.') }}>{profil ? 'Remplacer' : 'Restaurer'}</button>
             <button type="button" onClick={() => setLue(null)}>Annuler</button>
           </div>
         </div>

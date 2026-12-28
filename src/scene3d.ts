@@ -11,7 +11,10 @@ export type Etat3D = {
 } & Decor
 /** Les objets achetés et la couleur des habits. */
 type Decor = { objets: string[]; haut: string; bas: string }
-type Scene = { canvas: HTMLCanvasElement; textures: () => Promise<unknown>; montrer: (f: () => Etat3D) => void; arreter: () => void; photo: (e: { perso: 'f' | 'h' } & Decor, largeur: number, hauteur: number) => Promise<string> }
+/** La salle qu'on tourne au doigt, posée dans un élément. cadrage : la place de l'image dans le cadre, comme object-position. */
+type SalleTournante = { rafraichir: () => void; arreter: () => void }
+type Hote = HTMLElement & { cadrage?: () => [number, number] }
+type Scene = { tourner: (hote: Hote, lire: () => { perso: 'f' | 'h' } & Decor, surTour: () => void) => SalleTournante; canvas: HTMLCanvasElement; textures: () => Promise<unknown>; montrer: (f: () => Etat3D) => void; arreter: () => void; photo: (e: { perso: 'f' | 'h' } & Decor, largeur: number, hauteur: number) => Promise<string> }
 type Fenetre = { Scene3D?: { ouvrir: () => Promise<Scene> }; FIT3D_BASE?: string }
 
 /** Chaque exercice du catalogue, et le nom de son mouvement dans public/3d. */

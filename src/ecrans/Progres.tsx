@@ -11,6 +11,7 @@ import { CIBLES_MAX } from '../donnees/profil'
 import { remplacerPar, retour } from '../navigation'
 import { Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { Graphique } from './Graphique'
+import { Dessin } from './Dessin'
 import { MesObjectifs, Peser, UnObjectif } from './Objectifs'
 import { MinutesEtKm, Nombre, pasNombre, Ressentis, UNITES } from './Seance'
 
@@ -46,7 +47,7 @@ export function Progres(props: Props) {
         ))}
         {vue === 'exercices' && (d.historique.length === 0 ? rien : (
           <ul className="liste">
-            {liste.map((x) => <li key={x.id}><a className="ligne" href={`#/progres/exercice/${x.id}`}><span className="deux-lignes"><b>{x.nom}</b><small>{texteSeries(x.seances[x.seances.length - 1].series, x.unite)}</small></span><Icone n="droite" /></a></li>)}
+            {liste.map((x) => <li key={x.id}><a className="ligne" href={`#/progres/exercice/${x.id}`}><Dessin id={x.id} /><span className="deux-lignes"><b>{x.nom}</b><small>{texteSeries(x.seances[x.seances.length - 1].series, x.unite)}</small></span><Icone n="droite" /></a></li>)}
           </ul>
         ))}
       </Ecran>
@@ -73,7 +74,7 @@ function Bilan({ d, ecrire }: Props) {
       </div>
       <h2>En progrès</h2>
       {b.avancees.length ? (
-        <ul className="liste">{b.avancees.slice(0, 6).map((a) => <li key={a.suivi.id}><span className="ligne"><span>{a.suivi.nom}</span><em>{texteMesure(a.de, a.mesure, a.suivi)} → {texteMesure(a.a, a.mesure, a.suivi)}</em></span></li>)}</ul>
+        <ul className="liste">{b.avancees.slice(0, 6).map((a) => <li key={a.suivi.id}><span className="ligne"><Dessin id={a.suivi.id} /><span className="nom-ligne">{a.suivi.nom}</span><em>{texteMesure(a.de, a.mesure, a.suivi)} → {texteMesure(a.a, a.mesure, a.suivi)}</em></span></li>)}</ul>
       ) : <p className="petit-texte">Rien de mesurable. Changer de programme peut relancer la progression.</p>}
       <ul className="liste">
         {d.programme && <Ligne nom="Ajuster mon programme" onClick={() => repondre(`programme/${d.programme!.id}`)} />}
@@ -90,7 +91,7 @@ function UneSeanceFaite({ f, ecrire }: Props & { f: SeanceFaite }) {
       <Ressentis f={f} changer={(x) => ecrire({ seances: [x] })} />
       {f.exercices.map((e, i) => (
         <section key={i}>
-          <h2>{e.nom}</h2>
+          <h2 className="avec-dessin"><Dessin id={e.exercice} taille="petit" />{e.nom}</h2>
           <ul className="liste">
             {e.series.map((s, k) => <Ligne key={k} nom={estCardio(f) ? 'Durée' : `Série ${k + 1}`} valeur={texteSeries([s], e.unite)} vers={`progres/seance/${f.id}/serie/${i}-${k}`} />)}
           </ul>

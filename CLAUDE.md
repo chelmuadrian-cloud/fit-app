@@ -15,7 +15,7 @@ Lire `docs/SUIVI.md` au début de chaque séance, dire en 3 lignes où on en est
 - React, TypeScript, Vite, Vitest. PWA pensée pour le téléphone, utilisable hors ligne.
 - Données dans IndexedDB, base « fit-app », sans compte ni serveur. Export et import en JSON.
 - Publication par GitHub Actions sous `/fit-app/` quand `main` change.
-- 3D dans `public/3d`, écrite à la main et chargée à la première séance guidée : `moteur.js` (corps, peau, vêtements), `scene.js` (salle, grands mouvements), `exercices.js` (les autres mouvements), `guide.js` (le personnage suit la séance), `corps.js` (fabriqué par `outils/3d/corps.py`). Un nouvel exercice animé : un `mv('x', …)` dans `exercices.js`, puis une ligne dans `src/scene3d.ts`.
+- 3D dans `public/3d`, écrite à la main et chargée à la première séance guidée : `moteur.js` (corps, peau, vêtements), `scene.js` (salle, grands mouvements), `exercices.js` (les autres mouvements), `guide.js` (le personnage suit la séance), `corps.js` (fabriqué par `outils/3d/corps.py`). Un nouvel exercice animé : un `mv('x', …)` dans `exercices.js`, puis une ligne dans `src/scene3d.ts`, son nom à la fin de `DESSINS` dans `src/dessins.ts`, et `python3 outils/dessins/dessiner.py` pour refaire les dessins.
 - La 3D a son propre cache : une mise à jour ne la retélécharge que si elle change.
 - Le domaine est partagé : caches préfixés `fit-app-`, service worker limité à `/fit-app/`, ne jamais toucher aux données d'une autre app.
 

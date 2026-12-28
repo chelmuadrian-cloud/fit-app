@@ -1,7 +1,7 @@
 import { lireDonnees, type Donnees } from './base'
 
-/** 1 : profil. 2 : programme et exercices ajoutés. 3 : séances faites. 4 : achats et habits. 5 : buts atteints. 6 : semaine type et cardio. 7 : plusieurs programmes, objectifs et pesées. */
-export const FORMAT = 7
+/** 1 : profil. 2 : programme et exercices ajoutés. 3 : séances faites. 4 : achats et habits. 5 : buts atteints. 6 : semaine type et cardio. 7 : plusieurs programmes, objectifs et pesées. 8 : programme Hyrox. */
+export const FORMAT = 8
 export type Sauvegarde = { app: 'fit-app'; format: number; creeLe: string } & Omit<Donnees, 'encours' | 'preferences' | 'bilan' | 'photo' | 'sauts'>
 
 export const creerSauvegarde = (d: Omit<Donnees, 'encours' | 'preferences' | 'bilan' | 'photo' | 'sauts'>, maintenant = new Date()): Sauvegarde => ({

@@ -4,13 +4,14 @@ import { MATERIEL } from '../donnees/profil'
 import { changerLigne, changerSeance, equivalents, LIMITES, nouvelId, nouvelleLigne, type Ligne, type Seance } from '../donnees/programme'
 import { remplacerPar, retour } from '../navigation'
 import { Case, Ecran, Feuille, Icone, Rond, Vide } from './Cadre'
+import { Dessin } from './Dessin'
 import { Nom, type Contexte } from './Programme'
 
 type Groupe = Muscle | 'cardio' | null
 const sansAccent = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const correspond = (e: Exercice, muscle: Groupe, mots: string) =>
   (!muscle || (muscle === 'cardio' ? e.role === 'cardio' || e.role === 'atelier' : e.muscles.includes(muscle))) && (!mots || sansAccent(e.nom).includes(mots))
-const detail = (e: Exercice) => [e.muscles.map((m) => MUSCLES[m]).join(', ') || 'Cardio', texteMaterielExercice(e)].filter(Boolean).join(' · ')
+const detail = (e: Exercice) => [(e.muscles[0] && MUSCLES[e.muscles[0]]) || 'Cardio', texteMaterielExercice(e)].filter(Boolean).join(' · ')
 
 /**
  * La bibliothèque d'exercices. Sans séance : on en crée une. Avec : on la complète. Avec une ligne : on la remplace.
@@ -79,7 +80,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
         <ul className="liste a-bouton">
           {liste.map((e) => {
             const oui = coches.includes(e.id)
-            const texte = <span className="deux-lignes"><b>{e.nom}</b><small>{detail(e)}</small></span>
+            const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}</b><small>{detail(e)}</small></span></>
             return (
               <li key={e.id}>
                 {ligne ? <button className="ligne" onClick={() => prendre(e)}>{texte}</button>

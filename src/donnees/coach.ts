@@ -32,7 +32,9 @@ const poidsMax = (f: Fois) => f.series.reduce<number | null>((m, s) => (s.poids 
 const sousLeBas = (f: Fois, min: number) => f.series.filter((s) => s.nombre < min).length * 2 >= f.series.length
 const alleger = (poids: number, part: number, pas: number) => Math.max(pas, Math.min(poids - pas, Math.round((poids * (1 - part)) / pas) * pas))
 
-export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max'>, e: Exercice, h: SeanceFaite[], t: number, cat?: Catalogue, profil?: Profil | null): Conseil | null {
+export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg'>, e: Exercice, h: SeanceFaite[], t: number, cat?: Catalogue, profil?: Profil | null): Conseil | null {
+  // un atelier Hyrox garde sa charge officielle : c'est la distance qui progresse (voir hyrox.ts)
+  if (l.kg) return null
   const [d, avant] = foisPrecedentes(e.id, h)
   if (!d) return null
   const serie = (k: number) => d.series[Math.min(k, d.series.length - 1)].nombre

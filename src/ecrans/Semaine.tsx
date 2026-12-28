@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { possible } from '../donnees/exercices'
 import { minutes } from '../donnees/programme'
 import { texteDate } from '../donnees/progres'
@@ -7,6 +7,7 @@ import {
 } from '../donnees/semaine'
 import { remplacerPar, retour } from '../navigation'
 import { Case, Compteur, Ecran, Feuille, Icone, Ligne, Rond } from './Cadre'
+import { Dessin } from './Dessin'
 import type { Contexte } from './Programme'
 
 export const majuscule = (x: string) => x[0].toUpperCase() + x.slice(1)
@@ -54,20 +55,20 @@ export function Bande({ prog, cat, d, suivi, choisi, toucher }: Pick<Contexte, '
 export function CeJour({ prog, cat, changer, racine, jour }: Contexte & { jour: number }) {
   const l = contenu(prog, jour)
   const cardios = [...new Set(prog.plan.flatMap((x) => ('cardio' in x ? [x.cardio] : [])))]
-  const ligne = (cle: string, nom: string, note: string, oui: boolean, basculer: () => void) => (
-    <li key={cle}><button className="ligne" role="checkbox" aria-checked={oui} onClick={basculer}><span className="deux-lignes"><b>{nom}</b>{note && <small>{note}</small>}</span><Case oui={oui} /></button></li>
+  const ligne = (cle: string, nom: string, note: string, oui: boolean, basculer: () => void, tete: ReactNode) => (
+    <li key={cle}><button className="ligne" role="checkbox" aria-checked={oui} onClick={basculer}>{tete}<span className="deux-lignes"><b>{nom}</b>{note && <small>{note}</small>}</span><Case oui={oui} /></button></li>
   )
   return (
     <Feuille titre={majuscule(JOURS_SEMAINE[jour])} fermer={racine}>
       <ul className="liste a-bouton">
         {prog.seances.map((s) => {
           const oui = l.some((c) => 'seance' in c && c.seance === s.id)
-          return ligne(s.id, s.nom, s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', oui, () => changer(poserSeance(prog, s.id, jour, !oui, Date.now())))
+          return ligne(s.id, s.nom, s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', oui, () => changer(poserSeance(prog, s.id, jour, !oui, Date.now())), <span className="badge" aria-hidden="true">{lettre(prog, s.id)}</span>)
         })}
         {cardios.map((x) => {
           const jours = joursDe(prog, { cardio: x }), oui = jours.includes(jour)
           const c = prog.plan.find((y) => 'cardio' in y && y.cardio === x)!
-          return ligne(x, nomCase(c, prog, cat), '', oui, () => changer(poserCardio(prog, x, 'cardio' in c ? c.minutes : MINUTES_DEPART, oui ? jours.filter((y) => y !== jour) : [...jours, jour], Date.now())))
+          return ligne(x, nomCase(c, prog, cat), '', oui, () => changer(poserCardio(prog, x, 'cardio' in c ? c.minutes : MINUTES_DEPART, oui ? jours.filter((y) => y !== jour) : [...jours, jour], Date.now())), <Dessin id={x} taille="petit" />)
         })}
         <Ligne nom={cardios.length ? 'Autre cardio' : 'Cardio'} onClick={() => remplacerPar(`${racine}/ajout/${jour}`)} />
       </ul>
@@ -86,7 +87,7 @@ export function ChoisirCardio({ prog, cat, profil, changer, racine, jour }: Cont
       <ul className="liste">
         {l.map((e) => {
           const pose = joursDe(prog, { cardio: e.id })
-          return <Ligne key={e.id} nom={nomCardio(e.nom)} valeur={pose.length ? texteJours(pose) : undefined} onClick={() => {
+          return <Ligne key={e.id} tete={<Dessin id={e.id} />} nom={nomCardio(e.nom)} valeur={pose.length ? texteJours(pose) : undefined} onClick={() => {
             if (jour !== undefined && !pose.includes(jour)) {
               const avant = prog.plan.find((c) => 'cardio' in c && c.cardio === e.id)
               changer(poserCardio(prog, e.id, avant && 'cardio' in avant ? avant.minutes : MINUTES_DEPART, [...pose, jour], Date.now()))

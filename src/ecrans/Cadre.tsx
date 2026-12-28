@@ -130,8 +130,8 @@ export function Compteur({ nom, texte, valeur, min, max, pas, changer }: { nom: 
 export const Case = ({ oui }: { oui: boolean }) => <span className={`case ${oui ? 'oui' : ''}`} aria-hidden="true">{oui && <Icone n="fait" />}</span>
 
 /** Une ligne qui ouvre quelque chose. */
-export const Ligne = ({ vers, onClick, nom, valeur, ton = '' }: { vers?: string; onClick?: () => void; nom: string; valeur?: string; ton?: string }) => {
-  const dedans = <><span>{nom}</span>{valeur !== undefined && <em>{valeur}</em>}{ton !== 'danger' && <Icone n="droite" />}</>
+export const Ligne = ({ vers, onClick, nom, valeur, ton = '', tete }: { tete?: ReactNode; vers?: string; onClick?: () => void; nom: string; valeur?: string; ton?: string }) => {
+  const dedans = <>{tete}<span className="nom-ligne">{nom}</span>{valeur !== undefined && <em>{valeur}</em>}{ton !== 'danger' && <Icone n="droite" />}</>
   return <li>{vers !== undefined ? <a className={`ligne ${ton}`} href={`#/${vers}`}>{dedans}</a> : <button type="button" className={`ligne ${ton}`} onClick={onClick}>{dedans}</button>}</li>
 }
 

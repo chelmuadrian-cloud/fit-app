@@ -74,8 +74,9 @@ function preremplir(e: EnCours, faites: SeanceFaite[]): EnCours {
   return {
     ...e,
     // le poids de la série d'avant l'emporte : c'est celui qui est sur la barre
-    poids: l.charge ? (juste ? juste.poids : l.conseil?.poids ?? memeSerie?.poids ?? null) : null,
-    nombre: l.conseil?.nombres[k] ?? memeSerie?.nombre ?? juste?.nombre ?? l.min,
+    poids: l.charge ? (juste ? juste.poids : l.conseil?.poids ?? memeSerie?.poids ?? l.kg ?? null) : null,
+    // une distance fixe est une consigne : on ne reprend pas celle d'une ancienne séance, plus courte
+    nombre: l.unite === 'm' && l.min === l.max ? l.min : l.conseil?.nombres[k] ?? memeSerie?.nombre ?? juste?.nombre ?? l.min,
   }
 }
 

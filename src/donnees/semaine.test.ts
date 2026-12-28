@@ -4,7 +4,7 @@ import { gains } from './boutique'
 import { catalogue, EXERCICES, possible } from './exercices'
 import type { Profil } from './profil'
 import { creerProgramme, enleverSeance, lireProgramme, type Programme } from './programme'
-import { creerSauvegarde, lireSauvegarde } from './sauvegarde'
+import { creerSauvegarde, FORMAT, lireSauvegarde } from './sauvegarde'
 import { commencer, corriger, dureeSeance, finPrevue, lancerGuide, lireSeanceFaite, seriefinie, terminer, texteSeries, type SeanceFaite } from './seance'
 import { cleSaut, etatSemaine, joursDe, joursPrevus, journee, lundi, mois, numeroJour, plusJours, poserCardio, poserSeance, proposerJours, recuperation, repartir, seanceCardio, texteJours } from './semaine'
 import { trophees } from './trophees'
@@ -138,7 +138,7 @@ describe('sauvegarde', () => {
   it('garde la semaine et le cardio, et relit une sauvegarde au format 5', () => {
     const boutique = lireDonnees({ profil, programme: null })!.boutique
     const s = JSON.parse(JSON.stringify(creerSauvegarde({ ...d, boutique })))
-    expect(s.format).toBe(7)
+    expect(s.format).toBe(FORMAT)
     expect(lireSauvegarde(JSON.stringify(s))).toMatchObject({ sauvegarde: { programme: p, historique: d.historique } })
     delete s.programme.plan
     s.format = 5

@@ -1,11 +1,13 @@
 import { possible, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
 import type { Profil } from './profil'
+import { lireHyrox, texteKg, type Hyrox } from './hyrox'
 import { lirePlan, proposerJours, type Case } from './semaine'
 
-export type Ligne = { id: string; exercice: string; series: number; min: number; max: number; repos: number }
+/** kg : la charge officielle d'un atelier Hyrox. Proposée la première fois, puis c'est le dernier poids noté qui compte. */
+export type Ligne = { id: string; exercice: string; series: number; min: number; max: number; repos: number; kg?: number }
 export type Seance = { id: string; nom: string; exercices: Ligne[] }
-/** base : les réponses qui ont servi à le créer, pour signaler un profil modifié depuis. plan : la semaine type, vide si rien n'est encore posé. */
-export type Programme = { id: string; nom: string; base: string; seances: Seance[]; plan: Case[] }
+/** base : les réponses qui ont servi à le créer, pour signaler un profil modifié depuis. plan : la semaine type, vide si rien n'est encore posé. hyrox : pour un programme qui prépare une course. */
+export type Programme = { id: string; nom: string; base: string; seances: Seance[]; plan: Case[]; hyrox?: Hyrox }
 
 export const NOM_PROGRAMME = 'Mon programme'
 export const LIMITES = { programmes: 10, series: 10, repos: 600, quantite: { rep: 100, s: 10_800, m: 10_000 }, seances: 14, exercices: 30 } as const
@@ -79,30 +81,36 @@ export function modeles(p: Profil): string[] {
   }[p.jours]
 }
 
-/** cardio : ce qui est déjà posé sur la semaine et doit rester. */
-export function creerProgramme(p: Profil, cat: Catalogue, t = Date.now(), cardio: Case[] = []): Programme {
+/** Une séance d'un modèle, avec le matériel qu'on a. vus : ce qui est déjà dans la semaine, pour varier. */
+export function composer(modele: string, p: Profil, cat: Catalogue, vus: Map<string, number> = new Map()): Seance {
   // les exercices de cardio d'avant la version 0.12 (vélo, corde) restent possibles en salle, dans une séance Hyrox
   const dispo = [...cat.values()].filter((e) => !e.perso && !(e.cardio && (e.fixe?.[0] ?? 0) >= 300) && possible(e, p))
+  const { nom, roles } = MODELES[modele]
+  const s: Seance = { id: nouvelId(), nom, exercices: [] }
+  for (const role of roles) {
+    if (s.exercices.length >= NOMBRE[p.duree]) break
+    const pris = new Set(s.exercices.map((l) => l.exercice))
+    const tous = dispo.filter((e) => e.role === role && !pris.has(e.id))
+    const choix = dispo.some((e) => e.role === role && !e.secours) ? tous.filter((e) => !e.secours) : tous
+    const adaptes = p.niveau === 'debutant' && choix.some((e) => !e.avance) ? choix.filter((e) => !e.avance) : choix
+    // on varie : d'abord ce qui est le moins vu dans la semaine
+    const e = adaptes.sort((a, b) => (vus.get(a.id) ?? 0) - (vus.get(b.id) ?? 0))[0]
+    if (!e) continue
+    vus.set(e.id, (vus.get(e.id) ?? 0) + 1)
+    s.exercices.push(nouvelleLigne(e, p))
+  }
+  // longs repos : on enlève les derniers exercices plutôt que de dépasser le temps choisi
+  while (s.exercices.length > 2 && duree(s, cat) > p.duree * 60 * 1.1) s.exercices.pop()
+  return s
+}
+
+/** cardio : ce qui est déjà posé sur la semaine et doit rester. */
+export function creerProgramme(p: Profil, cat: Catalogue, t = Date.now(), cardio: Case[] = []): Programme {
   const vus = new Map<string, number>()
   const liste = modeles(p)
   const seances = liste.map((m, i): Seance => {
-    const { nom, roles } = MODELES[m]
-    const s: Seance = { id: nouvelId(), nom: liste.filter((x) => x === m).length > 1 ? `${nom} ${liste.slice(0, i + 1).filter((x) => x === m).length}` : nom, exercices: [] }
-    for (const role of roles) {
-      if (s.exercices.length >= NOMBRE[p.duree]) break
-      const pris = new Set(s.exercices.map((l) => l.exercice))
-      const tous = dispo.filter((e) => e.role === role && !pris.has(e.id))
-      const choix = dispo.some((e) => e.role === role && !e.secours) ? tous.filter((e) => !e.secours) : tous
-      const adaptes = p.niveau === 'debutant' && choix.some((e) => !e.avance) ? choix.filter((e) => !e.avance) : choix
-      // on varie : d'abord ce qui est le moins vu dans la semaine
-      const e = adaptes.sort((a, b) => (vus.get(a.id) ?? 0) - (vus.get(b.id) ?? 0))[0]
-      if (!e) continue
-      vus.set(e.id, (vus.get(e.id) ?? 0) + 1)
-      s.exercices.push(nouvelleLigne(e, p))
-    }
-    // longs repos : on enlève les derniers exercices plutôt que de dépasser le temps choisi
-    while (s.exercices.length > 2 && duree(s, cat) > p.duree * 60 * 1.1) s.exercices.pop()
-    return s
+    const s = composer(m, p, cat, vus)
+    return liste.filter((x) => x === m).length > 1 ? { ...s, nom: `${s.nom} ${liste.slice(0, i + 1).filter((x) => x === m).length}` } : s
   })
   return proposerJours({ id: nouvelId(), nom: NOM_PROGRAMME, base: signature(p), seances, plan: cardio.filter((c) => 'cardio' in c) }, t)
 }
@@ -141,6 +149,7 @@ export function dupliquer(p: Programme, nom: string, t: number): Programme {
     ...p, id: nouvelId(), nom: nom.slice(0, 40),
     seances: p.seances.map((s) => ({ ...s, id: ids.get(s.id)!, exercices: s.exercices.map((l) => ({ ...l, id: nouvelId() })) })),
     plan: p.plan.map((c) => ({ ...c, id: nouvelId(), le: t, ...('seance' in c && { seance: ids.get(c.seance)! }) })),
+    ...(p.hyrox && { hyrox: { ...p.hyrox, ateliers: ids.get(p.hyrox.ateliers) ?? p.hyrox.ateliers, enchaine: ids.get(p.hyrox.enchaine) ?? p.hyrox.enchaine } }),
   }
 }
 /** Le programme qu'on se met à suivre : ses jours d'avant aujourd'hui ne sont pas « pas faits ». */
@@ -180,7 +189,8 @@ export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
       const e = l && cat.get(l.exercice)
       if (!e || !id(l.id) || !entier(l.series, 1, LIMITES.series) || !entier(l.repos, 0, LIMITES.repos)) return null
       if (!entier(l.min, 1, LIMITES.quantite[e.unite]) || !entier(l.max, l.min, LIMITES.quantite[e.unite])) return null
-      exercices.push({ id: l.id, exercice: l.exercice, series: l.series, min: l.min, max: l.max, repos: l.repos })
+      if (l.kg !== undefined && !(typeof l.kg === 'number' && l.kg > 0 && l.kg <= 1000)) return null
+      exercices.push({ id: l.id, exercice: l.exercice, series: l.series, min: l.min, max: l.max, repos: l.repos, ...(l.kg !== undefined && { kg: l.kg }) })
     }
     seances.push({ id: s.id, nom: s.nom.slice(0, 40), exercices })
   }
@@ -188,7 +198,9 @@ export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
   // avant la version 0.13 : un seul programme, sans nom
   const { id: cle = 'principal', nom = NOM_PROGRAMME } = p
   if (typeof cle !== 'string' || !/^[a-z0-9]+$/.test(cle) || typeof nom !== 'string' || !nom || nom.length > 40) return null
-  return plan && { id: cle, nom, base: p.base, seances, plan }
+  const hyrox = p.hyrox === undefined ? undefined : lireHyrox(p.hyrox)
+  if (hyrox === null) return null
+  return plan && { id: cle, nom, base: p.base, seances, plan, ...(hyrox && { hyrox }) }
 }
 
 /* ---- Textes ---- */
@@ -199,4 +211,4 @@ export const texteQuantite = (min: number, max: number, u: Exercice['unite']): s
   const [a, b] = enMin ? [min / 60, max / 60] : [min, max]
   return (a === b ? `${a}` : `${a} à ${b}`) + (enMin ? '\u00a0min' : u === 'rep' ? '' : `\u00a0${u}`)
 }
-export const texteLigne = (l: Ligne, e: Exercice) => `${l.series}\u00a0×\u00a0${texteQuantite(l.min, l.max, e.unite)}, repos\u00a0${texteRepos(l.repos)}`
+export const texteLigne = (l: Ligne, e: Exercice) => `${l.series > 1 ? `${l.series}\u00a0×\u00a0` : ''}${texteQuantite(l.min, l.max, e.unite)}${l.series === 1 && e.unite === 'rep' ? '\u00a0répétitions' : ''}${l.kg ? ` à ${texteKg(l.exercice, l.kg)}` : ''}${l.repos ? `, repos\u00a0${texteRepos(l.repos)}` : ''}`

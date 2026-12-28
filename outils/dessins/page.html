@@ -1,0 +1,14 @@
+<!DOCTYPE html><meta charset=utf-8><body><script>window.FIT3D_BASE='/public/3d/'</script><script src="/public/3d/three.min.js"></script><script src="/public/3d/corps.js"></script><script src="/public/3d/moteur.js"></script><script src="/public/3d/scene.js"></script><script src="/public/3d/exercices.js"></script><script>
+/* Trois images par pose : la matière de chaque pixel, son orientation et sa distance. Le dessin se fait ensuite avec elles. */
+const T=THREE,uPasse={value:0};let S;
+const ID={peau:1,cheveux:2,haut:3,bas:4,chaussures:5,muscle:6,metal:7,sombre:8,turquoise:9,jaune:10,autre:11};
+const sortie=(id)=>`gl_FragColor=uPasse<.5?vec4(${id}/16.,0.,0.,1.):uPasse<1.5?vec4(normalize(normal)*.5+.5,1.):vec4(fract(vViewPosition.z/8.),fract(vViewPosition.z/8.*256.),0.,1.);`;
+const patch=(m,id)=>{const o=m.onBeforeCompile;m.onBeforeCompile=q=>{o?.(q);q.uniforms.uPasse=uPasse;q.fragmentShader='uniform float uPasse;\n'+q.fragmentShader.replace('#include <dithering_fragment>',sortie(id)).replace('#include <tonemapping_fragment>','').replace('#include <encodings_fragment>','').replace('#include <fog_fragment>','')};m.customProgramCacheKey=()=>'d'+id;m.needsUpdate=true;m.alphaToCoverage=false};
+const nature=m=>{const c=m.color,h={};c.getHSL(h);if(m.metalness>.7&&h.l>.3)return ID.metal;if(h.s>.3&&h.l>.12){if(h.h>.1&&h.h<.2)return ID.jaune;if(h.h>.42&&h.h<.56)return ID.turquoise}return h.l>.25?ID.metal:ID.sombre};
+window.init=async()=>{S=new Fit3D.Scene();S.r.toneMapping=T.NoToneMapping;S.r.outputEncoding=T.LinearEncoding;S.r.shadowMap.enabled=false;S.dash.visible=false;
+ for(const s of'hf'){const B=S.corps(s);B.g.traverse(o=>{if(!o.isMesh||o.material.d)return;const n=o.material==B.m.material?null:o;o.material.d=1;if(!n)patch(o.material,'(cha>.5?5.:g1>.5&&gt<.5?6.:gt>.5?(v2.x>v2.y?4.:3.):1.)');else{const t=(o.material.map?.image?.src||'')+(o.material.map?.d||'');o.userData.nom=t}})}
+ await S.pret();for(const s of'hf'){S.corps(s).g.traverse(o=>{if(!o.isMesh||o==S.body[s].m)return;const src=o.material.map?.image?.currentSrc||o.material.map?.image?.src||'';const c=/cheveux/.test(src),ch=/chaussures/.test(src);if(!c&&!ch){o.visible=false;return}patch(o.material,(c?ID.cheveux:ID.chaussures)+'.')})}
+ return S.r.capabilities.maxTextureSize};
+window.poser=(id,s,ph,n)=>{S.load(id,s);S.M={...MOUV[id],cam:VUE||MOUV[id].vue||MOUV[id].cam};S.prop.traverse(o=>{if(!o.isMesh)return;const g=o.geometry.parameters;if(g&&g.height==1&&g.radiusTop&&g.radiusTop<.0075&&!o.gros){o.gros=1;o.scale.x=o.scale.z=g.radiusTop>.0065?2.3:1.9}for(const m of[].concat(o.material)){if(!m.d){m.d=1;patch(m,nature(m)+'.')}}if(o.material.transparent)o.visible=false});Fit3D.uni.uZ.value=1;S.prop.children.forEach((o,i)=>o.visible=!CACHE.includes(i));
+ const r=[];for(const k of[0,1,2]){uPasse.value=k;S.draw(ph,n,n,window.LACET||0,1,true,window.ZOOM||1.15);r.push(S.r.domElement.toDataURL('image/png'))}return r};
+</script>

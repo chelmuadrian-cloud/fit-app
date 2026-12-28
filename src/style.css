@@ -92,7 +92,7 @@ nav [aria-current] { color: var(--jaune); }
 .liste > li + li, .groupe > * + * { border-top: 1px solid #2f5875; }
 .ligne { flex: 1; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 7px 14px; border: 0; background: none; text-align: left; }
 .compact .ligne { min-height: 48px; }
-.ligne > span:first-child:not(.badge, .case), .deux-lignes { flex: 1; }
+.ligne > span:first-child:not(.badge, .case, .dessin), .nom-ligne, .deux-lignes { flex: 1; }
 .ligne > em { color: var(--doux); text-align: right; max-width: 62%; }
 .ligne .gain { color: var(--jaune); font-weight: 700; }
 .ligne:disabled { opacity: 0.45; }
@@ -126,6 +126,29 @@ input::placeholder { color: var(--doux); font-weight: 400; }
 .puces::-webkit-scrollbar { display: none; }
 .puces button { flex: none; min-height: 40px; padding: 0 15px; border: 1px solid var(--trait); border-radius: 20px; background: var(--carte); font-size: 15px; font-weight: 550; }
 .puces [aria-pressed='true'] { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
+
+/* ---- Dessins des exercices ---- */
+.dessin { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: #dfecf1; overflow: hidden; }
+.dessin i { width: 100%; height: 100%; background-repeat: no-repeat; }
+.dessin svg { width: 56%; height: 56%; fill: none; stroke: var(--fond); stroke-width: 2; stroke-linecap: round; }
+.dessin.petit { width: 34px; height: 34px; }
+.dessin.grand { width: 92px; height: 92px; }
+.ligne:has(> .dessin:not(.petit)) { padding-left: 10px; }
+.presente { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; }
+.presente p { padding: 0; font-size: 15px; }
+.avec-dessin { display: flex; align-items: center; gap: 10px; }
+.cible b:has(.dessin) { display: flex; align-items: center; gap: 10px; }
+.effort .milieu .dessin { width: min(150px, 20dvh); height: min(150px, 20dvh); margin-bottom: 10px; }
+
+/* ---- Hyrox ---- */
+.course { min-height: 56px; }
+.course > span { flex: 1; }
+.course > .icone:last-child { color: #86a3b6; }
+.champ-date { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; min-height: 58px; padding: 6px 8px 6px 14px; }
+.champ-date span { display: grid; line-height: 1.25; }
+.champ-date input { border: 1px solid var(--trait); min-height: 44px; padding: 4px 10px; border-radius: 12px; background: var(--touche); font-weight: 600; color-scheme: dark; }
+ol.liste { list-style: none; padding: 0; margin: 0; }
+.chez-toi { color: var(--turquoise); }
 
 /* ---- Textes ---- */
 .petit-texte, .consigne { text-wrap: pretty; font-size: 14px; color: var(--doux); padding: 0 4px; }
@@ -249,7 +272,7 @@ i.prevu { border-color: var(--jaune) !important; }
 .manque span { display: grid; line-height: 1.25; }
 .manque b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .manque button, .manque a { min-height: 42px; display: grid; place-items: center; padding: 0 15px; border: 1px solid var(--trait); border-radius: 21px; background: var(--carte); font-weight: 650; }
-.manque a { background: var(--jaune); border-color: var(--jaune); color: var(--profond); }
+.manque a, .manque .fort { border-color: var(--jaune); color: var(--jaune); }
 .legende-mode { text-align: center; text-wrap: balance; font-size: 15px; color: var(--doux); }
 .conseil { font-weight: 600; color: var(--jaune); font-size: 15px; padding: 0 4px; }
 
@@ -362,7 +385,7 @@ section { display: grid; gap: 10px; }
 .nombre input::placeholder { color: inherit; }
 .nombre span { font-size: 14px; line-height: 1.2; text-align: center; }
 .effort :focus-visible { outline-color: var(--profond); }
-.avant { text-align: center; }
+.avant { text-align: center; text-wrap: balance; }
 .effort .principal, .invite { min-height: 68px; background: var(--profond); color: var(--encre); }
 .invite { border: 0; border-radius: 16px; font-size: 18px; font-weight: 700; }
 .correction { gap: 8px; padding: 10px 14px; }
@@ -370,7 +393,8 @@ section { display: grid; gap: 10px; }
 .correction .nombre { grid-template-columns: 50px 1fr 50px; }
 .correction .nombre button { height: 50px; }
 .correction .nombre input { font-size: 28px; min-height: 40px; }
-.apres { display: grid; text-align: center; line-height: 1.3; }
+.apres { display: flex; align-items: center; justify-content: center; gap: 14px; line-height: 1.3; }
+.apres p { display: grid; }
 .apres b { font-size: 19px; font-weight: 650; }
 .seance > .principal, .seance > .secondaire, .seance > .deux, .seance > .outils, .seance > .liste, .seance > .texte-danger { flex: none; }
 .bravo { display: grid; justify-items: center; gap: 6px; padding: 18px 0 8px; text-align: center; }
@@ -406,6 +430,7 @@ section { display: grid; gap: 10px; }
   .effort .principal { min-height: 56px; }
   .en-pause .principal { min-height: 54px; }
   .apres small:first-child { display: none; }
+  .effort .milieu .dessin { width: 84px; height: 84px; margin-bottom: 4px; }
   .bande button { min-height: 62px; }
   .plan > a { min-height: 62px; padding-block: 8px; }
 }

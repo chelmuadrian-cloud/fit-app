@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
+import { prochaineCourse } from '../donnees/hyrox'
 import { actuel, avisCible, noterPesee, POIDS, refusCible, suiviCible } from '../donnees/objectifs'
 import { BUTS, type But, type Cible } from '../donnees/profil'
+import { exerciceDuBut } from '../donnees/progres'
 import { texteNombre } from '../donnees/seance'
 import { retour } from '../navigation'
 import { Feuille, Icone, Segments, Vide } from './Cadre'
+import { CompteARebours } from './Hyrox'
+import { Dessin } from './Dessin'
 import { Nombre } from './Seance'
 
 const unite = (q: But['quoi']) => BUTS[q].unite.replace('répétitions', 'rép.').replace('secondes', 's').replace('minutes', 'min')
@@ -13,16 +17,18 @@ const avec = (n: number, q: But['quoi']) => `${texteNombre(n)}\u00a0${unite(q)}`
 /** Une carte par objectif : d'où on part, où on en est, où on va. */
 export function MesObjectifs({ d }: { d: Donnees }) {
   const l = d.profil!.cibles
-  if (!l.length) return <Vide n="cible" action={<a className="principal" href="#/progres/objectif">Choisir un objectif</a>}>Vise un poids, une durée ou un nombre.</Vide>
+  const course = prochaineCourse([...(d.programme ? [d.programme] : []), ...d.autres], Date.now())
+  if (!l.length && !course) return <Vide n="cible" action={<a className="principal" href="#/progres/objectif">Choisir un objectif</a>}>Vise un poids, une durée ou un nombre.</Vide>
   return (
     <>
+      {course && <CompteARebours d={d} {...course} />}
       {l.map((c, i) => {
         const s = suiviCible(c, d.historique, d.pesees)
         const avis = s.atteint ? undefined : avisCible(c, s.actuel, d.programme)[0]
         return (
           <article className={`cible ${s.atteint ? 'atteinte' : ''}`} key={c.quoi}>
             <a href={`#/progres/objectif/${i}`}>
-              <b>{BUTS[c.quoi].nom}</b><Icone n="droite" />
+              <b>{exerciceDuBut(c.quoi) && <Dessin id={exerciceDuBut(c.quoi)!} taille="petit" />}{BUTS[c.quoi].nom}</b><Icone n="droite" />
               <span className="valeur">{texteNombre(s.actuel)}<small> / {avec(c.valeur, c.quoi)}</small></span>
               <span className="avance" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(s.part * 100)}><i style={{ width: `${s.part * 100}%` }} /></span>
             </a>

@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { appliquer, charger, enregistrer as garder, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
 import { conseiller } from './donnees/coach'
 import { catalogue } from './donnees/exercices'
-import { lireProfil, type Brouillon } from './donnees/profil'
+import { lireProfil, type Brouillon, type Profil } from './donnees/profil'
 import { butGagne, reunirButs } from './donnees/trophees'
 import { debuter, dupliquer, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
 import { CARDIO, commencer, mettreEnPause, revenirEnSeance } from './donnees/seance'
 import { cleSaut, lundi } from './donnees/semaine'
 import { Boutique } from './ecrans/Boutique'
 import { Icone } from './ecrans/Cadre'
+import { Personnage } from './ecrans/Dessin'
 import { Moi } from './ecrans/Moi'
 import { Programme } from './ecrans/Programme'
 import { Progres } from './ecrans/Progres'
@@ -30,7 +31,13 @@ const TRAITS: Record<Ecran, string> = {
 /** Un message court en bas de l'écran, avec « Annuler » quand on peut revenir en arrière. */
 type Message = { texte: string; refaire?: Ecriture }
 
+/** Le personnage du profil est connu de tous les dessins. */
 export function App() {
+  const [perso, setPerso] = useState<Profil['personnage']>('homme')
+  return <Personnage value={perso}><Ecrans surPersonnage={setPerso} /></Personnage>
+}
+
+function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) => void }) {
   const [lieu, setLieu] = useState(() => lireAdresse(location.hash))
   const [d, setD] = useState<Donnees | undefined>(undefined)
   const [annulable, setAnnulable] = useState<Message | null>(null)
@@ -81,6 +88,10 @@ export function App() {
     if ('seance' in lieu || 'fin' in lieu || !e || e.pause || e.phase === 'bilan') return
     enregistrer({ encours: mettreEnPause(e, Date.now()) }).catch(() => {})
   }, [lieu, enregistrer])
+  const personnage = d?.profil?.personnage
+  useLayoutEffect(() => {
+    if (personnage) surPersonnage(personnage)
+  }, [personnage, surPersonnage])
   useEffect(() => {
     if (!annulable) return
     depuis.current = Date.now()

@@ -1,6 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
+import { DESSINS, placeDessin } from './dessins'
+import { EXERCICES } from './donnees/exercices'
+import { PERSONNAGES } from './donnees/profil'
 import { cachesPerimes, ecrireServiceWorker } from './hors-ligne/modele'
 import { comparer, lireAdresse } from './navigation'
 import { ETAPES_INSTALLATION, quelTelephone } from './telephone'
@@ -20,6 +23,16 @@ describe('navigation', () => {
     expect(comparer('#/programme', '#/programme/a1')).toBe('avance')
     expect(comparer('#/programme/a1/seance/b2', '#/programme/a1')).toBe('recule')
     expect(comparer('#/programme/a1', '#/moi')).toBe('onglet')
+  })
+})
+
+describe('dessins', () => {
+  it('chaque exercice du catalogue a le sien, pour les deux personnages', () => {
+    for (const e of EXERCICES) expect(placeDessin(e.id), e.id).not.toBeNull()
+    expect(placeDessin('perso-x')).toBeNull()
+    expect(new Set(DESSINS).size).toBe(DESSINS.length)
+    expect(placeDessin('squat')!.backgroundPosition).toBe('0% 0%')
+    for (const p of Object.keys(PERSONNAGES)) expect(existsSync(`public/dessins-${p}.webp`)).toBe(true)
   })
 })
 

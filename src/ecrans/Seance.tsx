@@ -13,6 +13,8 @@ import {
 import { joursPrevus, nomCardio } from '../donnees/semaine'
 import { aller, enArriere, remplacerPar, retour } from '../navigation'
 import { Ecran, Icone, Segments } from './Cadre'
+import { Dessin } from './Dessin'
+import { texteKg } from '../donnees/hyrox'
 import { commenceParLEffort, mouvement, type Etat3D } from '../scene3d'
 import { Salle3D } from './Salle3D'
 import { Medaille } from './Trophees'
@@ -226,7 +228,7 @@ export function SeanceEnCours({ e, d, remplacement: choix, enregistrer, probleme
                 const m = Date.now(), z = nouvelleLigne(y, d.profil!)
                 changer(remplacer({ ...reprendre(e, m), chrono: null }, z, y, d.historique, conseiller(z, y, d.historique, m, cat, d.profil)))
                 retour('seance')
-              }}><span className="deux-lignes"><b>{y.nom}</b><small>{y.muscles.map((m) => MUSCLES[m]).join(', ') || 'Cardio'}</small></span></button>
+              }}><Dessin id={y.id} /><span className="deux-lignes"><b>{y.nom}</b><small>{y.muscles.map((m) => MUSCLES[m]).join(', ') || 'Cardio'}</small></span></button>
             </li>
           ))}
         </ul>
@@ -352,7 +354,7 @@ export function SeanceEnCours({ e, d, remplacement: choix, enregistrer, probleme
           </div>
         </div>
         {correction}
-        <p className="apres"><small>Ensuite</small><b>{l.nom}</b><small>Série {l.faites.length + 1}/{l.series} · {texteQuantite(l.min, l.max, l.unite)}</small></p>
+        <div className="apres"><Dessin id={l.exercice} /><p><small>Ensuite</small><b>{l.nom}</b><small>Série {l.faites.length + 1}/{l.series} · {texteQuantite(l.min, l.max, l.unite)}</small></p></div>
         <button className="principal" onClick={() => changer(passerRepos(e, Date.now()))}>Continuer</button>
       </>
     ))
@@ -370,7 +372,7 @@ export function SeanceEnCours({ e, d, remplacement: choix, enregistrer, probleme
         {correction}
         {passes.length > 0 && (
           <ul className="liste" aria-label="Exercices passés">
-            {passes.map(({ z, i }) => <li key={z.id}><button className="ligne" onClick={() => changer(faireQuandMeme(e, i, d.historique))}><span className="deux-lignes"><b>{z.nom}</b><small>Passé</small></span><em>Faire</em></button></li>)}
+            {passes.map(({ z, i }) => <li key={z.id}><button className="ligne" onClick={() => changer(faireQuandMeme(e, i, d.historique))}><Dessin id={z.exercice} /><span className="deux-lignes"><b>{z.nom}</b><small>Passé</small></span><em>Faire</em></button></li>)}
           </ul>
         )}
         {note && !cardio && <button className="secondaire" onClick={() => changer(ajouterSerie(e, d.historique))}><Icone n="plus" />1 série</button>}
@@ -381,14 +383,17 @@ export function SeanceEnCours({ e, d, remplacement: choix, enregistrer, probleme
 
   const avant = derniereFois(l.exercice, d.historique)
   const chrono = l.unite === 's' && e.chrono !== null ? Math.floor((t - e.chrono) / 1000) : null
-  const invite = l.unite !== 's' ? 'Série finie' : e.chrono === null ? 'Démarrer' : chrono! < 0 ? 'En place…' : 'Arrêter'
+  const invite = l.unite === 'm' ? 'Distance finie' : l.unite !== 's' ? 'Série finie' : e.chrono === null ? 'Démarrer' : chrono! < 0 ? 'En place…' : 'Arrêter'
   const rappel = l.faites.length > 0 ? ['Aujourd’hui', texteSeries(l.faites, l.unite)] : avant ? ['Dernière fois', texteSeries(avant.series, l.unite)] : null
+  // sans repos après, on annonce la suite : il n'y aura pas d'autre écran pour la lire
+  const ensuite = l.repos === 0 && l.faites.length + 1 >= l.series ? e.lignes.slice(e.i + 1).find((z) => !z.passe && z.faites.length < z.series) : undefined
   return cadre('effort', (
     <>
       {haut}
       <div className="milieu">
+        <Dessin id={l.exercice} taille="grand" />
         <h1>{l.nom}</h1>
-        <p className="serie">Série {l.faites.length + 1}/{l.series}</p>
+        {l.series > 1 && <p className="serie">Série {l.faites.length + 1}/{l.series}</p>}
         {chrono !== null
           ? <p className="geant" role="timer">{chrono < 0 ? -chrono : horloge(chrono)}</p>
           : <p className="geant">{l.min === l.max ? l.min : `${l.min} à ${l.max}`}</p>}
@@ -396,7 +401,8 @@ export function SeanceEnCours({ e, d, remplacement: choix, enregistrer, probleme
       </div>
       {l.charge && <Nombre nom="Poids" unite="kg" valeur={e.poids} pas={1} max={1000} vide changer={(poids) => changer({ ...actuel.current, poids })} />}
       {l.conseil && l.faites.length === 0 && <p className="conseil">{l.conseil.texte}</p>}
-      {rappel ? <p className="avant">{rappel[0]} <b>{rappel[1]}</b></p> : l.charge && e.poids === null && <p className="avant">Choisis un poids facile à maîtriser.</p>}
+      {ensuite ? <p className="avant">Ensuite : <b>{ensuite.nom}, {texteQuantite(ensuite.min, ensuite.max, ensuite.unite)}{ensuite.unite === 'rep' ? ' fois' : ''}</b></p>
+        : l.kg && !rappel ? <p className="avant">Charge officielle : {texteKg(l.exercice, l.kg)}. Commence plus léger si besoin.</p> : rappel ? <p className="avant">{rappel[0]} <b>{rappel[1]}</b></p> : l.charge && e.poids === null && <p className="avant">Choisis un poids facile à maîtriser.</p>}
       <button className="principal" onClick={agir}>{invite}</button>
     </>
   ))

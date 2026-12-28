@@ -8,13 +8,16 @@ import {
   REGLAGES, texteLigne, texteQuantite, texteRepos, toutRegler, type Ligne as LigneProg, type Programme as Prog, type Seance,
 } from '../donnees/programme'
 import type { Exercice } from '../donnees/exercices'
+import { texteKg } from '../donnees/hyrox'
 import { TEMPO, texteNombre, type Preferences } from '../donnees/seance'
 import {
   CARDIO_MINUTES, contenu, etatSemaine, joursDe, JOURS_SEMAINE, journee, nomCardio, nomCase, poserSeance, proposerJours, recuperation, seanceCardio, texteJours, type Case as CaseSemaine,
 } from '../donnees/semaine'
 import { aller, remplacerPar, retour } from '../navigation'
 import { Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
+import { Dessin } from './Dessin'
 import { Exercices } from './Exercices'
+import { EtatCourse, MaCourse, NouvelHyrox } from './Hyrox'
 import { Bande, CeJour, ChoisirCardio, Jours, LeMois, lettre, UnCardio } from './Semaine'
 
 type Props = {
@@ -41,6 +44,7 @@ export function Programme(props: Props) {
   const [ou, nom, a, b] = props.page
   const tous = tousLesProgrammes(d)
   const prog = tous.find((p) => p.id === ou)
+  if (ou === 'nouveau' && nom === 'hyrox' && tous.length < LIMITES.programmes) return <NouvelHyrox profil={profil} cat={cat} noms={tous.map((p) => p.nom)} ajouter={props.ajouter} />
   if (!prog) return <><Liste {...props} profil={profil} cat={cat} />{ou === 'nouveau' && tous.length > 0 && <Feuille titre="Nouveau programme" bouton="Annuler" fermer="programme"><Nouveau {...props} profil={profil} cat={cat} /></Feuille>}</>
   const c: Contexte = { ...props, profil, prog, cat, racine: `programme/${prog.id}` }
   const seance = prog.seances.find((s) => s.id === a)
@@ -74,6 +78,7 @@ export function Programme(props: Props) {
       {nom === 'cardio' && cardio && <UnCardio key={a} {...c} exercice={a} />}
       {nom === 'ajout' && <ChoisirCardio {...c} jour={/^[0-6]$/.test(a ?? '') ? Number(a) : undefined} />}
       {nom === 'plus' && <Plus {...c} />}
+      {nom === 'course' && prog.hyrox && <MaCourse {...c} />}
       {nom === 'lancer' && (seance || cardio) && <Lancer key={a} {...c} seance={seance} cardio={seance ? undefined : a} fermer={c.racine} />}
     </>
   )
@@ -121,7 +126,9 @@ function Nouveau({ d, cat, profil, ajouter }: Props & { cat: Catalogue; profil: 
   return (
     <div className="pile">
       <Nom valeur={nom} changer={setNom} />
-      <button className="choix" onClick={() => ajouter({ ...creerProgramme(profil, cat), nom: choisi })}><b>Proposé pour moi</b><span>Séances et jours prêts, à ajuster</span></button>
+      {/* qui a choisi « Hyrox » dans son profil n'a qu'une seule proposition : le vrai programme Hyrox */}
+      {profil.objectif !== 'hyrox' && <button className="choix" onClick={() => ajouter({ ...creerProgramme(profil, cat), nom: choisi })}><b>Proposé pour moi</b><span>Séances et jours prêts, à ajuster</span></button>}
+      <button className="choix" onClick={() => remplacerPar('programme/nouveau/hyrox')}><b>Hyrox</b><span>Les 8 ateliers, avec ou sans date</span></button>
       <button className="choix" onClick={() => ajouter(programmeVide(choisi, profil))}><b>Vide</b><span>Je crée mes séances</span></button>
     </div>
   )
@@ -140,7 +147,8 @@ function NomGarde({ nom, garder }: { nom: string; garder: (x: string) => void })
   }} />
 }
 
-function UnProgramme({ prog, cat, d, racine, profil, utiliser, sauter }: Contexte) {
+function UnProgramme(c: Contexte) {
+  const { prog, cat, d, racine, profil, utiliser, sauter } = c
   const suivi = d.programme?.id === prog.id, t = Date.now()
   const etats = suivi ? etatSemaine(prog, d.historique, d.sauts, t) : []
   const j = suivi && !d.encours ? journee(prog, d.historique, d.sauts, t) : null
@@ -154,7 +162,7 @@ function UnProgramme({ prog, cat, d, racine, profil, utiliser, sauter }: Context
   const rang = (cle: string, badge: ReactNode, nom: string, jours: number[], detail: string, vers: string) => (
     <li key={cle}>
       <a className="ligne" href={`#/${racine}/${vers}`}>
-        <span className={`badge ${etatDe(cle)}`} aria-hidden="true">{etatDe(cle) === 'fini' ? <Icone n="fait" /> : badge}</span>
+        {badge ? <span className={`badge ${etatDe(cle)}`} aria-hidden="true">{etatDe(cle) === 'fini' ? <Icone n="fait" /> : badge}</span> : <Dessin id={cle} taille="petit" />}
         <span className="deux-lignes"><b>{nom}</b><small>{[detail, jours.length ? texteJours(jours) : ''].filter(Boolean).join(' · ')}</small></span>
         <Icone n="droite" />
       </a>
@@ -166,6 +174,7 @@ function UnProgramme({ prog, cat, d, racine, profil, utiliser, sauter }: Context
       {!suivi && <button className="activer" onClick={() => utiliser(prog.id)}><span className="rondin" />Suivre ce programme</button>}
       <Bande prog={prog} cat={cat} d={d} suivi={suivi} toucher={(i) => aller(`${racine}/jour/${i}`)} />
       <Avis prog={prog} cat={cat} profil={profil} />
+      {prog.hyrox && <EtatCourse {...c} />}
       {manque && (
         <div className="manque">
           <span><small>Pas fait {JOURS_SEMAINE[manque.jour]}</small><b>{nomCase(manque, prog, cat)}</b></span>
@@ -176,7 +185,7 @@ function UnProgramme({ prog, cat, d, racine, profil, utiliser, sauter }: Context
       {(prog.seances.length > 0 || cardios.length > 0) && (
         <ul className="liste">
           {prog.seances.map((s) => rang(s.id, lettre(prog, s.id), s.nom, joursDe(prog, { seance: s.id }), s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', `seance/${s.id}`))}
-          {cardios.map((x) => rang(x, <Icone n="coeur" />, nomCase(prog.plan.find((y) => 'cardio' in y && y.cardio === x)!, prog, cat), joursDe(prog, { cardio: x }), '', `cardio/${x}`))}
+          {cardios.map((x) => rang(x, null, nomCase(prog.plan.find((y) => 'cardio' in y && y.cardio === x)!, prog, cat), joursDe(prog, { cardio: x }), '', `cardio/${x}`))}
         </ul>
       )}
       <div className="deux">
@@ -191,7 +200,7 @@ function UnProgramme({ prog, cat, d, racine, profil, utiliser, sauter }: Context
 function Avis({ prog, cat, profil }: Pick<Contexte, 'prog' | 'cat' | 'profil'>) {
   const r = recuperation(prog, cat)
   const noms = (l: Muscle[]) => l.slice(0, 3).map((m) => MUSCLES[m].toLowerCase()).join(', ') + (l.length > 3 ? '…' : '')
-  const oublies = prog.seances.some((s) => s.exercices.length) ? musclesOublies(prog, cat, profil) : []
+  const oublies = !prog.hyrox && prog.seances.some((s) => s.exercices.length) ? musclesOublies(prog, cat, profil) : []
   const texte = !prog.plan.length && prog.seances.some((s) => s.exercices.length) ? 'Touche un jour pour y placer une séance' : r.muscles.length ? `2 jours de suite : ${noms(r.muscles)}` : r.sansRepos ? 'Aucun jour de repos' : oublies.length ? `Jamais travaillés : ${noms(oublies)}` : ''
   return texte ? <p className="avis"><Icone n="info" />{texte}</p> : null
 }
@@ -246,7 +255,7 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre }: Contexte
       <ul className={`liste ${ordre ? 'a-bouton' : ''}`}>
         {s.exercices.map((l, i) => {
           const e = cat.get(l.exercice)!
-          const texte = <span className="deux-lignes"><b>{e.nom}</b><small>{texteLigne(l, e)}</small></span>
+          const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}</b><small>{texteLigne(l, e)}</small></span></>
           return (
             <li key={l.id}>
               {ordre ? (
@@ -300,7 +309,7 @@ function UneLigne({ prog, cat, seance: s, ligne: l, changer, d, profil, racine }
   const conseil = conseiller(l, e, d.historique, Date.now(), cat, profil)
   return (
     <Feuille titre={e.nom} fermer={base}>
-      {(conseil || e.consigne) && <p className={conseil ? 'conseil' : 'consigne'}>{conseil ? conseil.texte : e.consigne}</p>}
+      <div className="presente"><Dessin id={e.id} taille="grand" />{(conseil || e.consigne) && <p className={conseil ? 'conseil' : 'consigne'}>{conseil ? conseil.texte : e.consigne}{l.kg ? ` Charge officielle\u00a0: ${texteKg(e.id, l.kg)}.` : ''}</p>}</div>
       <Reglages v={l} e={e} changer={(x) => changer(changerLigne(prog, s.id, l.id, x))} />
       <div className="deux">
         <a className="secondaire" href={`#/${racine}/remplacer/${s.id}/${l.id}`}><Icone n="echange" />Remplacer</a>

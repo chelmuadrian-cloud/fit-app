@@ -1,7 +1,7 @@
 # Suivi de fit-app
 
 ## Où on en est
-Étapes 1 à 14 (28 décembre 2026) : plusieurs programmes, objectifs, salle qui se tourne au doigt. Prochaine étape : les retours du propriétaire après de vraies séances (son, fluidité de la 3D, écran qui reste allumé, partage).
+Étapes 1 à 15 (28 décembre 2026) : toute l'interface refaite comme une app de téléphone. Prochaine étape : les retours du propriétaire après de vraies séances (son, fluidité de la 3D, écran qui reste allumé, partage).
 
 ## Étapes
 | N° | Contenu | État |
@@ -20,29 +20,34 @@
 | 12 | Retouches selon les retours | en ligne |
 | 13 | Machines à la maison, cardio en minutes, semaine type, jour raté, mois, séances sur mesure | en ligne |
 | 14 | Plusieurs programmes, semaine dans Ma salle, salle tournante, trois objectifs | en ligne |
+| 15 | Interface refaite : barre fixe, retour partout, panneaux, contours, moins de texte, police Inter | à essayer |
 
 Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. Les autres s'ajoutent par petits groupes.
 
 ## Décisions
 - 4 écrans : Ma salle, Programme, Progrès, Moi.
+- Interface refaite (demande du 28 décembre 2026, étape 15) : règles dans CLAUDE.md, « Interface ». Le chemin : la liste des programmes, puis un programme, puis une séance. Le bouton jaune du programme lance la séance du jour ; une autre séance se lance en l'ouvrant.
+- Retour (`src/navigation.ts`) : le bouton de l'app et celui du téléphone font la même chose. On retrouve la liste là où on l'avait laissée. Toucher l'onglet où l'on est ramène à son début.
+- Quitter l'écran d'une séance la met en pause. La barre « Séance en cours » au-dessus du menu la reprend en un geste ; une série guidée coupée au milieu repart de sa préparation.
+- Les objectifs chiffrés sont dans Progrès (là où on les suit) ; Moi garde les réponses aux questions et la sauvegarde. Le rythme du mode Guidé se règle au moment de commencer.
+- Enseigne : une image (`public/3d/enseigne.webp`, faite par `outils/3d/enseigne.py`), pour garder sa police sur tous les téléphones.
 - Le programme se crée en 5 questions, puis tout est réglable (jours, exercices, séries, repos, bips).
 - Partage des rôles (28 décembre 2026) : on regarde dans Ma salle (3D et semaine), on agit dans Programme. Les séances se lancent seulement depuis Programme.
-- Programmes : dix au plus, un seul utilisé. Le premier créé l'est tout de suite, les suivants quand on le demande. Mettre un programme de côté n'efface rien. Changer de programme ne rend pas « pas faits » les jours d'avant. Une copie a ses propres identifiants. Chaque geste est enregistré tout de suite, et l'écran le dit.
+- Programmes : dix au plus, un seul utilisé. Le premier créé l'est tout de suite, les suivants quand on le demande. Mettre un programme de côté n'efface rien. Changer de programme ne rend pas « pas faits » les jours d'avant. Une copie a ses propres identifiants. Chaque geste est enregistré tout de suite, sans message.
 - Le programme d'avant la version 0.13 devient « Mon programme ». L'app ne propose plus d'en refaire un quand le profil change : on en crée un nouveau à côté.
 - Semaine en sept cases : une lettre par séance (dans l'ordre du programme), un symbole pour le cardio, le détail du jour dessous.
 - Objectifs (`src/donnees/objectifs.ts`) : trois à la fois, choisis dans une liste (force, sans poids, cardio en minutes ou en km, poids du corps). Part faite = (aujourd'hui − départ) ÷ (cible − départ). Avis sans blocage si l'exercice n'est pas dans le programme utilisé, ou si la cible dépasse de plus de 30 % le meilleur résultat.
 - Poids du corps : une pesée par jour, étape de 10 % au plus à la fois. Ni points, ni trophée, jamais dans l'image à partager.
 - Salle tournante (`tourner` dans `guide.js`) : de −18° à +65°, au-delà on verrait derrière les murs. Arrêt souple aux deux bouts, élan au lâcher (sauf mouvement réduit). Rien n'est calculé au repos. L'image fixe s'affiche d'abord et reste si la 3D ne marche pas. Tout geste se teste avec un vrai toucher, pas seulement à la souris : la version 0.13.0 tournait à la souris mais pas au doigt.
-- Semaine type (`src/donnees/semaine.ts`), validée le 28 décembre 2026 : on crée d'abord ses séances, puis on les pose sur les jours. La semaine se répète ; le mois sert seulement à regarder. Deux entrées : « Propose-moi un programme » (séances déjà placées) ou « Je crée mes séances ».
+- Semaine type (`src/donnees/semaine.ts`), validée le 28 décembre 2026 : on crée d'abord ses séances, puis on les pose sur les jours. La semaine se répète ; le mois sert seulement à regarder. Deux entrées : « Proposé pour moi » (séances déjà placées) ou « Vide ».
 - Jour raté : « La faire » ou « La sauter ». La semaine ne se décale jamais. Une séance faite un autre jour de la même semaine compte. Le cardio d'hier n'est pas réclamé.
-- Cardio : séparé des séances, une machine et une durée (5 à 180 min), distance facultative. Gardé comme une séance d'un exercice (`seance: 'cardio'`). Il continue si le téléphone se met en veille. Seul le bouton « J'arrête ici » l'arrête.
+- Cardio : séparé des séances, une machine et une durée (5 à 180 min), distance facultative. Gardé comme une séance d'un exercice (`seance: 'cardio'`). Il continue si le téléphone se met en veille. Seul le bouton « Arrêter » l'arrête.
 - Points du cardio : 5 par jour, à partir de 10 minutes. Il ne compte ni comme séance de la semaine ni pour les trophées de séances ; si la semaine n'est faite que de cardio, elle se gagne avec le cardio.
 - Semaine tenue : le nombre de jours de séance posés (sinon la réponse du profil).
 - Récupération : un avis si un muscle est travaillé deux jours de suite par des séances (abdos à part) ou s'il n'y a aucun jour libre. Rien n'est bloqué.
-- Un programme d'avant la version 0.12 garde ses séances ; la semaine est vide et « Placer mes séances pour moi » la remplit. Tant qu'elle est vide, l'app propose la séance suivante dans l'ordre.
+- Un programme d'avant la version 0.12 garde ses séances ; la semaine est vide et « Placer les séances pour moi » la remplit.
 - Rameur, SkiErg et course existent en mètres (Hyrox) et à la durée (cardio), avec deux identifiants : les courbes ne mélangent pas mètres et minutes.
 - Questions : une par écran, retour possible, tout se modifie dans Moi. Le prénom n'est pas demandé. Le personnage (femme ou homme) se choisit à la fin.
-- But précis facultatif, dans Moi : un exercice et un nombre.
 - Progression (`src/donnees/coach.ts`) : haut de la fourchette à toutes les séries prévues = +2,5 kg (haltères +1, kettlebell +2). Après « dur » : même poids. Deux séances de suite avec au moins la moitié des séries sous le minimum = −10 %. Sans aucune séance pendant 2 semaines = −10 %, 4 semaines = −20 %, arrondi au saut de poids. Sans poids : +1 répétition (+5 s), puis variante plus dure. La raison s'affiche, tout reste modifiable.
 - Bilan : proposé 8 semaines après la première séance, puis après chaque réponse. Sa date reste sur le téléphone, hors sauvegarde.
 - Points (`src/donnees/boutique.ts`) : recalculés depuis les séances, jamais enregistrés. 10 par séance, 1 par série, 10 par record (la première fois n'en est pas un), 20 par semaine tenue. Séance d'au moins 15 minutes et moitié des séries prévues, une seule par jour (la meilleure). Étoiles à 0, 300, 900, 2000 et 4000 points gagnés.
@@ -50,7 +55,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Mouvements avec matériel (`scene.js`) : `at` la répétition, `repos` la posture entre les séries, `prise` les étapes pour s'installer, `vue` le cadrage, `tire:1` si l'exercice commence par l'effort. Dans ce cas la note haute sonne au départ (`commenceParLEffort` dans `scene3d.ts`). Fentes : une répétition par jambe, en alternant.
 - Trophées (`src/donnees/trophees.ts`) : recalculés depuis les séances qui rapportent des points, avec la date de la séance qui les donne. Le temps ne les retire jamais ; corriger ou supprimer une séance peut les changer. Seuls les buts précis atteints sont enregistrés, car le but peut changer ensuite.
 - Partage : une image créée sur le téléphone (salle, chiffres, trophées), sans nom.
-- Retours du 27 décembre 2026 (téléphone Android, 385 px de large) : Ma salle tient sur un écran (l'image prend la place qui reste) ; en Guidé, rien ne part avant « C'est parti » quand on choisit le premier poids ; bandeau de mise à jour plus petit ; « Remettre l'app à zéro » dans Moi, avec écran de confirmation et sauvegarde proposée.
+- Retours du 27 décembre 2026 (téléphone Android, 385 px de large) : Ma salle tient sur un écran (l'image prend la place qui reste) ; en Guidé, rien ne part avant « C'est parti » quand on choisit le premier poids ; bandeau de mise à jour plus petit ; « Tout effacer » dans Moi, avec écran de confirmation et sauvegarde proposée.
 - Boutique : prix fixes, prix payé gardé avec l'achat. Un achat n'est jamais retiré, même à la restauration ; « Annuler » reste possible 15 secondes. Identifiants des articles : ne jamais les changer.
 - Ma salle est une image refaite par la 3D après un achat, puis gardée sur le téléphone, hors sauvegarde (changer `VERSION_IMAGE` si la 3D de la salle change). Nouvel objet : une entrée dans `OBJETS` de `scene.js`, une dans `boutique.ts`, une image dans `public/boutique`.
 - Sauvegarde : un fichier JSON (format 7 depuis l'étape 14, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
@@ -91,7 +96,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 27 décembre 2026 : parcours utilisateur et rendu 3D validés, lancement du développement, étape 1.
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
-- 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0.
+- 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0 (à essayer).
 
 ## Idées
 - Image de sa salle à partager avec ses amis.

@@ -1,0 +1,139 @@
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { retour as revenir, sensActuel } from '../navigation'
+
+/** Les dessins des boutons, tous au même trait. */
+const TRACES = {
+  retour: 'M15 5l-7 7 7 7', droite: 'M9 5l7 7-7 7', haut: 'M5 15l7-7 7 7', bas: 'M5 9l7 7 7-7',
+  plus: 'M12 5v14M5 12h14', fait: 'M5 13l4.5 4.5L19 7', croix: 'M6 6l12 12M18 6L6 18',
+  points: 'M5 12h.01M12 12h.01M19 12h.01', pause: 'M9 6v12M15 6v12', jouer: 'M8 5.5v13l11-6.5z',
+  coeur: 'M3 12h4l2.5-6 4 12 2.5-6h5', partager: 'M12 15V4M8 7.5L12 3.5l4 4M5 12v7h14v-7',
+  poubelle: 'M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13', info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.8h.01',
+  cible: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  echange: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', suivant: 'M6 5l9 7-9 7zM18 5v14', refaire: 'M4 9h10a5 5 0 0 1 0 10H8M4 9l4-4M4 9l4 4',
+  sac: 'M5 8h14l1 12H4zM9 8a3 3 0 0 1 6 0', coupe: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 15v5M8.5 20h7',
+  calendrier: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+} as const
+export type Trace = keyof typeof TRACES
+export const Icone = ({ n }: { n: Trace }) => <svg className={`icone i-${n}`} viewBox="0 0 24 24" aria-hidden="true"><path d={TRACES[n]} /></svg>
+
+/** Un bouton rond de la barre du haut. Avec vers : une adresse, sinon une action. */
+export function Rond({ n, nom, vers, onClick, ton = '' }: { n: Trace; nom: string; vers?: string; onClick?: () => void; ton?: string }) {
+  return vers !== undefined
+    ? <a className={`rond ${ton}`} href={`#/${vers}`} aria-label={nom}><Icone n={n} /></a>
+    : <button type="button" className={`rond ${ton}`} aria-label={nom} onClick={onClick}><Icone n={n} /></button>
+}
+
+const defilement = new Map<string, number>()
+
+/**
+ * Le cadre de tous les écrans : une barre qui ne bouge jamais (retour, titre, une action), le contenu, et l'action principale en bas.
+ * retour : l'écran du dessus. entete : ce qui reste fixe sous la barre.
+ */
+export function Ecran({ titre, retour, action, entete, pied, classe = '', children }: {
+  titre: string; retour?: string | (() => void); action?: ReactNode; entete?: ReactNode; pied?: ReactNode; classe?: string; children: ReactNode
+}) {
+  const corps = useRef<HTMLDivElement>(null)
+  const [sens] = useState(sensActuel)
+  const ici = useRef(location.hash)
+  useLayoutEffect(() => {
+    // en revenant, on retrouve la liste là où on l'avait laissée
+    if (sens === 'recule') corps.current!.scrollTop = defilement.get(ici.current) ?? 0
+  }, [sens])
+  return (
+    <main className={`ecran va-${sens} ${classe}`}>
+      <header className={retour ? 'barre' : 'barre racine'}>
+        {retour && <Rond n="retour" nom="Retour" onClick={() => (typeof retour === 'string' ? revenir(retour) : retour())} />}
+        <h1>{titre}</h1>
+        {action ?? (retour ? <span /> : null)}
+      </header>
+      {entete && <div className="entete">{entete}</div>}
+      <div className="corps" ref={corps} onScroll={(e) => defilement.set(ici.current, e.currentTarget.scrollTop)}>{children}</div>
+      {pied && <footer className="pied">{pied}</footer>}
+    </main>
+  )
+}
+
+const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Un panneau qui monte du bas. « OK » quand chaque réglage est déjà pris, une croix quand rien n'est encore fait. Il se ferme avec le bouton, en touchant à côté, en le tirant vers le bas, ou avec le retour du téléphone. */
+export function Feuille({ titre, fermer, bouton = 'OK', pied, children }: { titre: string; fermer: string | (() => void); bouton?: string; pied?: ReactNode; children: ReactNode }) {
+  const f = useRef<HTMLDialogElement>(null)
+  const vivant = useRef(false)
+  const tire = useRef<number | null>(null)
+  const partir = () => {
+    if (!vivant.current) return
+    vivant.current = false
+    f.current!.style.transform = ''
+    f.current!.classList.add('part')
+    setTimeout(() => (typeof fermer === 'string' ? revenir(fermer) : fermer()), calme() ? 0 : 160)
+  }
+  useEffect(() => {
+    const x = f.current!
+    vivant.current = true
+    if (!x.open) x.showModal()
+    return () => {
+      vivant.current = false
+      x.close()
+    }
+  }, [])
+  const bouger = (e: PointerEvent) => {
+    if (tire.current !== null) f.current!.style.transform = `translateY(${Math.max(0, e.clientY - tire.current)}px)`
+  }
+  const lacher = (e: PointerEvent) => {
+    if (tire.current === null) return
+    const loin = e.type === 'pointerup' && e.clientY - tire.current > 80
+    tire.current = null
+    f.current!.classList.remove('tiree')
+    if (loin) partir()
+    else f.current!.style.transform = ''
+  }
+  return (
+    <dialog ref={f} className="feuille" aria-label={titre} onCancel={(e) => { e.preventDefault(); partir() }} onClose={partir} onClick={(e) => e.target === f.current && partir()}>
+      <div className="feuille-fond">
+        <header onPointerDown={(e) => {
+          if ((e.target as Element).closest('button')) return
+          tire.current = e.clientY
+          e.currentTarget.setPointerCapture(e.pointerId)
+          f.current!.classList.add('tiree')
+        }} onPointerMove={bouger} onPointerUp={lacher} onPointerCancel={lacher}>
+          {bouton === 'OK' ? <button type="button" className="ok" onClick={partir}>OK</button> : <Rond n="croix" nom={bouton} onClick={partir} />}
+          <h2>{titre}</h2>
+        </header>
+        <div className="feuille-corps">{children}</div>
+        {pied && <footer className="pied">{pied}</footer>}
+      </div>
+    </dialog>
+  )
+}
+
+/** Deux ou trois vues d'un même écran. */
+export function Segments<T extends string>({ nom, choix, valeur, choisir }: { nom: string; choix: readonly (readonly [T, string])[]; valeur: T; choisir: (x: T) => void }) {
+  return (
+    <div className="segments" role="group" aria-label={nom}>
+      {choix.map(([k, t]) => <button type="button" key={k} aria-pressed={k === valeur} onClick={() => choisir(k)}>{t}</button>)}
+    </div>
+  )
+}
+
+export function Compteur({ nom, texte, valeur, min, max, pas, changer }: { nom: string; texte: string; valeur: number; min: number; max: number; pas: number; changer: (n: number) => void }) {
+  const borne = (x: number) => Math.max(min, Math.min(max, x))
+  return (
+    <div className="compteur" role="group" aria-label={nom}>
+      <span>{nom}</span>
+      <button type="button" aria-label={`${nom} : moins`} disabled={valeur <= min} onClick={() => changer(borne(valeur - pas))}>−</button>
+      <output aria-live="polite">{texte}</output>
+      <button type="button" aria-label={`${nom} : plus`} disabled={valeur >= max} onClick={() => changer(borne(valeur + pas))}>+</button>
+    </div>
+  )
+}
+
+export const Case = ({ oui }: { oui: boolean }) => <span className={`case ${oui ? 'oui' : ''}`} aria-hidden="true">{oui && <Icone n="fait" />}</span>
+
+/** Une ligne qui ouvre quelque chose. */
+export const Ligne = ({ vers, onClick, nom, valeur, ton = '' }: { vers?: string; onClick?: () => void; nom: string; valeur?: string; ton?: string }) => {
+  const dedans = <><span>{nom}</span>{valeur !== undefined && <em>{valeur}</em>}{ton !== 'danger' && <Icone n="droite" />}</>
+  return <li>{vers !== undefined ? <a className={`ligne ${ton}`} href={`#/${vers}`}>{dedans}</a> : <button type="button" className={`ligne ${ton}`} onClick={onClick}>{dedans}</button>}</li>
+}
+
+/** Rien à montrer : un dessin, trois mots, et ce qu'on peut faire. */
+export const Vide = ({ n, children, action }: { n: Trace; children: ReactNode; action?: ReactNode }) => <div className="vide"><Icone n={n} /><p>{children}</p>{action}</div>

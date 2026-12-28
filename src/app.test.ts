@@ -2,17 +2,24 @@ import { existsSync, readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { cachesPerimes, ecrireServiceWorker } from './hors-ligne/modele'
-import { lireAdresse } from './navigation'
+import { comparer, lireAdresse } from './navigation'
 import { ETAPES_INSTALLATION, quelTelephone } from './telephone'
 
 describe('navigation', () => {
   it('ouvre l’écran demandé, sinon Ma salle', () => {
-    expect(lireAdresse('#/progres')).toEqual({ ecran: 'progres' })
-    expect(lireAdresse('')).toEqual({ ecran: 'salle' })
-    expect(lireAdresse('#/inconnu')).toEqual({ ecran: 'salle' })
+    expect(lireAdresse('#/progres')).toEqual({ ecran: 'progres', page: [] })
+    expect(lireAdresse('')).toEqual({ ecran: 'salle', page: [] })
+    expect(lireAdresse('#/inconnu')).toEqual({ ecran: 'salle', page: [] })
     expect(lireAdresse('#/questions/6')).toEqual({ questions: 6 })
-    expect(lireAdresse('#/questions/7')).toEqual({ ecran: 'salle' })
-    expect(lireAdresse('#/modifier/2')).toEqual({ modifier: 2 })
+    expect(lireAdresse('#/questions/7')).toEqual({ ecran: 'salle', page: [] })
+    expect(lireAdresse('#/seance/remplacer')).toEqual({ seance: 'remplacer' })
+    expect(lireAdresse('#/programme/a1/ligne/b2/c3')).toEqual({ ecran: 'programme', page: ['a1', 'ligne', 'b2', 'c3'] })
+    expect(lireAdresse('#/programme/a1/cardio/tapis-marche')).toEqual({ ecran: 'programme', page: ['a1', 'cardio', 'tapis-marche'] })
+  })
+  it('sait si on avance, si on revient ou si on change d’écran', () => {
+    expect(comparer('#/programme', '#/programme/a1')).toBe('avance')
+    expect(comparer('#/programme/a1/seance/b2', '#/programme/a1')).toBe('recule')
+    expect(comparer('#/programme/a1', '#/moi')).toBe('onglet')
   })
 })
 

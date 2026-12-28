@@ -21,8 +21,12 @@ Lire `docs/SUIVI.md` au début de chaque séance, dire en 3 lignes où on en est
 
 ## Interface
 - Français, kg, une main, gros boutons, peu de saisie, dernières valeurs préremplies, mode sombre.
-- Couleurs : bleu nuit `#11283E` et `#0B1F33`, turquoise `#3FD6CD`, jaune plein `#FFD21F`. Titres Instrument Sans, texte DM Sans.
-- Mise en page : bords alignés, 18 px entre les blocs, cartes arrondies à 16 px, commandes à 14 px, zones à toucher de 48 px au moins. Vérifier en 390 et 320 px de large.
+- Couleurs : bleu nuit `#11283E` et `#0B1F33`, turquoise `#3FD6CD`, jaune plein `#FFD21F`. Police Inter partout (Instrument Sans seulement sur l'enseigne).
+- Comme une app, pas comme une page : la barre du haut ne bouge jamais (retour à gauche, titre au milieu, une action à droite), l'action principale est un bouton jaune fixe en bas, seule la liste défile. Composants dans `src/ecrans/Cadre.tsx` (`Ecran`, `Feuille`, `Segments`, `Compteur`, `Ligne`).
+- Un réglage s'ouvre dans un panneau qui monte du bas : fermé par « OK », en le tirant, en touchant à côté ou avec le retour du téléphone. « OK » si c'est déjà enregistré, une croix si rien n'est fait tant qu'on n'a pas touché le bouton jaune.
+- Une fonction = un seul bouton. Un seul bouton jaune plein par écran. Tout ce qui se touche a un contour. Turquoise = choisi.
+- Peu de texte. On ne dit pas « enregistré » ; un message ne sert qu'à annuler (enlever, supprimer, remplacer, sauter).
+- Mise en page : bords à 16 px, 12 à 14 px entre les blocs, cartes arrondies à 16 px, zones à toucher de 44 px au moins. Vérifier en 385 × 752 et 320 × 568, avec de vrais touchers.
 - Enseigne de la salle : drapeau à damier, « Outils numériques » en grand, « www.chelmu.ch ». Aucun nom de personne, aucun logo de marque.
 - Un texte affiché pendant un mouvement reste fixe : pas de consigne qui change à chaque phase.
 

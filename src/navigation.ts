@@ -7,37 +7,77 @@ export const ECRANS = [
 
 export type Ecran = (typeof ECRANS)[number]['id']
 
-/** questions : le parcours du début. modifier : une seule question, ouverte depuis Moi. */
-export type Lieu = { ecran: Ecran; page?: string[] } | { seance: 'encours' } | { fin: string } | { questions: number } | { modifier: number }
+/** page : ce qui est ouvert dans l'écran, panneaux compris. questions : le parcours du début. */
+export type Lieu = { ecran: Ecran; page: string[] } | { seance: 'encours' | 'remplacer' } | { fin: string } | { questions: number }
 
 export const NOMBRE_QUESTIONS = 6
 
-/** L'écran est dans l'adresse (#/programme, #/questions/2) : le bouton retour du téléphone fonctionne. */
+/**
+ * L'adresse dit tout ce qui est ouvert, même un panneau (#/programme/ID/jour/2) :
+ * le retour du téléphone ferme donc le panneau, puis revient à l'écran d'avant.
+ */
 export function lireAdresse(hash: string): Lieu {
-  const m = /^#\/(questions|modifier)\/([1-9])$/.exec(hash)
-  if (m && Number(m[2]) <= NOMBRE_QUESTIONS) {
-    return m[1] === 'questions' ? { questions: Number(m[2]) } : { modifier: Number(m[2]) }
-  }
+  const q = /^#\/questions\/([1-9])$/.exec(hash)
+  if (q && Number(q[1]) <= NOMBRE_QUESTIONS) return { questions: Number(q[1]) }
   if (hash === '#/seance') return { seance: 'encours' }
+  if (hash === '#/seance/remplacer') return { seance: 'remplacer' }
   const f = /^#\/seance\/fin\/([a-z0-9]+)$/.exec(hash)
   if (f) return { fin: f[1] }
-  // pages du programme : #/programme/seance/ID, #/programme/ligne/ID/ID…
-  const p = /^#\/programme\/([a-z0-9/-]+)$/.exec(hash)
-  if (p) return { ecran: 'programme', page: p[1].split('/') }
-  if (hash === '#/progres/bilan') return { ecran: 'progres', page: ['bilan'] }
-  if (hash === '#/moi/effacer') return { ecran: 'moi', page: ['effacer'] }
-  const o = /^#\/moi\/objectif(?:\/([0-2]))?$/.exec(hash)
-  if (o) return { ecran: 'moi', page: o[1] ? ['objectif', o[1]] : ['objectif'] }
-  if (hash === '#/salle/boutique' || hash === '#/salle/trophees') return { ecran: 'salle', page: [hash.slice(8)] }
-  const g = /^#\/progres\/((?:seance|exercice)\/[a-z0-9-]+)$/.exec(hash)
-  if (g) return { ecran: 'progres', page: g[1].split('/') }
-  return { ecran: ECRANS.find((e) => hash === `#/${e.id}`)?.id ?? 'salle' }
+  const m = /^#\/([a-z]+)((?:\/[a-z0-9-]+)*)$/.exec(hash)
+  const ecran = ECRANS.find((e) => e.id === m?.[1])?.id
+  return ecran ? { ecran, page: m![2].split('/').slice(1) } : { ecran: 'salle', page: [] }
+}
+
+/* ---- Avancer et revenir ---- */
+/** Les adresses visitées, dans l'ordre. La place de chacune est aussi gardée par le navigateur. */
+let pile: string[] = []
+let place = 0
+let remplace = false
+export type Sens = '' | 'avance' | 'recule' | 'onglet'
+let sens: Sens = ''
+/** Dans quel sens on vient de se déplacer : l'écran glisse de ce côté. */
+export const sensActuel = () => sens
+
+export const comparer = (avant: string, ici: string): Sens => {
+  const a = avant.split('/'), b = ici.split('/')
+  return a[1] !== b[1] ? 'onglet' : b.length > a.length ? 'avance' : b.length < a.length ? 'recule' : ''
+}
+
+export function demarrerNavigation() {
+  const n = (history.state as { n?: number } | null)?.n
+  place = typeof n === 'number' ? n : 0
+  pile = []
+  pile[place] = location.hash || '#/salle'
+  history.replaceState({ n: place }, '')
+}
+
+/** À chaque changement d'adresse, avant d'afficher. */
+export function noterNavigation() {
+  const avant = pile[place] ?? '', ici = location.hash || '#/salle'
+  const n = (history.state as { n?: number } | null)?.n
+  if (typeof n === 'number') place = n
+  else {
+    if (!remplace) pile.length = ++place
+    history.replaceState({ n: place }, '')
+  }
+  remplace = false
+  pile[place] = ici
+  sens = comparer(avant, ici)
 }
 
 export const aller = (ou: string) => {
   location.hash = `#/${ou}`
 }
-/** Comme aller, mais le bouton retour du téléphone ne revient pas sur l'écran quitté. */
+/** Comme aller, mais le retour ne revient pas sur l'écran quitté. */
 export const remplacerPar = (ou: string) => {
+  if (location.hash === `#/${ou}`) return
+  remplace = true
   location.replace(`#/${ou}`)
 }
+/** Remonte à un écran. S'il a déjà été visité, on y revient vraiment : le retour du téléphone reste logique. */
+export const retour = (ou: string) => {
+  for (let i = place - 1; i >= 0; i--) if (pile[i] === `#/${ou}`) return history.go(i - place)
+  remplacerPar(ou)
+}
+/** L'écran d'avant, quel qu'il soit. */
+export const enArriere = (sinon: string) => (place > 0 && pile[place - 1] ? history.back() : remplacerPar(sinon))

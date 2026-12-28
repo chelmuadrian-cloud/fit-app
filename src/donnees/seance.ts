@@ -1,6 +1,6 @@
 import type { Conseil } from './coach'
 import type { Catalogue, Exercice } from './exercices'
-import type { Ligne, Programme, Seance } from './programme'
+import type { Ligne, Seance } from './programme'
 
 /** Libre : on touche l'écran à la fin de la série. Guidé : tout s'enchaîne au rythme des bips. */
 export type Preferences = { mode: 'libre' | 'guide'; tempo: number }
@@ -55,18 +55,6 @@ export const PREPARATION = 8000
 const TROU_MAX = 15 * 60_000
 
 /* ---- Choix de la séance et valeurs de départ ---- */
-/** La séance qui suit la dernière faite, dans l'ordre du programme. */
-export function prochaine(p: Programme, faites: SeanceFaite[]): Seance | null {
-  const n = p.seances.length
-  const derniere = [...faites].sort((a, b) => b.debut - a.debut).find((f) => p.seances.some((s) => s.id === f.seance))
-  const depart = derniere ? p.seances.findIndex((s) => s.id === derniere.seance) + 1 : 0
-  for (let k = 0; k < n; k++) {
-    const s = p.seances[(depart + k) % n]
-    if (s.exercices.length) return s
-  }
-  return null
-}
-
 export function derniereFois(exercice: string, faites: SeanceFaite[]): { le: number; series: Serie[] } | null {
   let r: { le: number; series: Serie[] } | null = null
   for (const f of faites) {
@@ -210,6 +198,12 @@ export function reprendre(e: EnCours, t: number): EnCours {
   if (!e.pause) return e
   const d = t - e.pause
   return { ...e, pause: null, finRepos: e.finRepos && e.finRepos + d, chrono: e.chrono === null ? null : e.chrono + d }
+}
+
+/** Quand on revient d'un autre écran : le temps reprend où il était. Une série guidée coupée au milieu repart de sa préparation. */
+export function revenirEnSeance(e: EnCours, t: number): EnCours {
+  const x = reprendre(e, t)
+  return e.pause && x.phase === 'serie' && x.chrono !== null && automatique(x) && !estCardio(x) ? { ...x, chrono: null } : x
 }
 
 /* ---- Fin et résumé ---- */

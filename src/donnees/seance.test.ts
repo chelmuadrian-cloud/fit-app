@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { bipsChrono, bipsRepetitions, bipsRepos } from '../sons'
 import { catalogue } from './exercices'
-import { nouvelleLigne, type Programme } from './programme'
+import { nouvelleLigne } from './programme'
 import {
   ajouterSerie, automatique, changerRepos, commencer, corriger, derniereFois, dureeSeance, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, lancerChrono, lancerGuide, lirePreferences, lireSeanceFaite, mettreEnPause, MISE_EN_PLACE,
-  pasFinie, passerExercice, passerRepos, poidsSuivant, prochaine, repetitions, remplacer, reposFini, reprendre, seriefinie, terminer, texteDuree, texteSeries, volume, type EnCours, type SeanceFaite,
+  pasFinie, passerExercice, passerRepos, poidsSuivant, repetitions, remplacer, reposFini, reprendre, revenirEnSeance, seriefinie, terminer, texteDuree, texteSeries, volume, type EnCours, type SeanceFaite,
 } from './seance'
 
 const cat = catalogue()
@@ -127,6 +127,14 @@ describe('mode Guidé', () => {
     const e = interrompre(lancerGuide(guide(), T), T + 90_000)
     expect([e.chrono, e.pause, faitesEnCours(e)]).toEqual([null, T + 90_000, 0])
   })
+  it('revient d’un autre écran : le repos reprend, une série guidée coupée repart de sa préparation', () => {
+    const repos = seriefinie(guide(), [], T)
+    expect(revenirEnSeance(mettreEnPause(repos, T + 10_000), T + 60_000)).toEqual({ ...repos, finRepos: repos.finRepos + 50_000 })
+    const serie = lancerGuide(guide(), T)
+    expect(revenirEnSeance(mettreEnPause(serie, T + 20_000), T + 60_000)).toEqual({ ...serie, chrono: null })
+    // sans pause, on ne touche à rien
+    expect(revenirEnSeance(serie, T + 60_000)).toEqual(serie)
+  })
   it('garde des préférences valables', () => {
     expect(lirePreferences(undefined)).toEqual({ mode: 'libre', tempo: 3 })
     expect(lirePreferences({ mode: 'guide', tempo: 99 })).toEqual({ mode: 'guide', tempo: 3 })
@@ -135,17 +143,6 @@ describe('mode Guidé', () => {
     expect(bipsRepetitions(0, 2, 3).map((b) => [Number(b.dans.toFixed(2)), b.note])).toEqual([[0, 1320], [1.65, 990], [3, 440], [4.65, 990], [6, 660]])
     // tirer : la note haute d'abord
     expect(bipsRepetitions(0, 2, 3, true).map((b) => b.note)).toEqual([1320, 440, 990, 440, 660])
-  })
-})
-
-describe('prochaine séance', () => {
-  const p: Programme = { id: 'p', nom: 'P', base: '', seances: [s, { ...s, id: 's2' }, { id: 'vide', nom: 'Vide', exercices: [] }], plan: [] }
-  it('suit l’ordre du programme et saute les séances vides', () => {
-    expect(prochaine(p, [])?.id).toBe('s1')
-    expect(prochaine(p, [passee])?.id).toBe('s2')
-    expect(prochaine(p, [passee, { ...passee, id: 'z', seance: 's2', debut: 9000 }])?.id).toBe('s1')
-    expect(prochaine(p, [{ ...passee, seance: 'ancienne' }])?.id).toBe('s1')
-    expect(prochaine({ id: 'p', nom: 'P', base: '', seances: [p.seances[2]], plan: [] }, [])).toBeNull()
   })
 })
 

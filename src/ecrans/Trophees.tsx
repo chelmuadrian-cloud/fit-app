@@ -6,7 +6,7 @@ import { comptees, FAMILLES, trophees, type Famille, type Trophee } from '../don
 import { donner } from '../partager'
 import { imageDepart } from './Boutique'
 import { CHIFFRE, dessinMedaille, metal } from './Medaille'
-import { Fleche } from './Programme'
+import { Ecran, Rond } from './Cadre'
 
 export function Medaille({ t }: { t: Trophee }) {
   const [y, taille] = CHIFFRE[t.famille]
@@ -33,31 +33,26 @@ export function Trophees({ d }: { d: Donnees }) {
     }
   }
   return (
-    <div className="contenu page">
-      <a className="retour" href="#/salle"><Fleche d="M15 5l-7 7 7 7" />Ma salle</a>
-      <h1>Mur des champions</h1>
-      <p>{gagnes.length ? `${gagnes.length} trophée${gagnes.length > 1 ? 's' : ''} sur ${l.length}. Gagné${gagnes.length > 1 ? 's' : ''} pour toujours.` : 'Ta première séance te donnera ton premier trophée.'}</p>
-      {gagnes.length > 0 && <button className="principal" onClick={() => void partager()}>Partager mon mur</button>}
-      {etat && <p role="status" className="note">{etat}</p>}
+    <Ecran titre={`Trophées ${gagnes.length}/${l.length}`} retour="salle" action={gagnes.length > 0 ? <Rond n="partager" nom="Partager" onClick={() => void partager()} /> : undefined}>
+      {etat && <p role="status" className="petit-texte">{etat}</p>}
       {(Object.keys(FAMILLES) as Famille[]).map((f) => {
         const x = l.filter((t) => t.famille === f)
         return x.length > 0 && (
-          <section className="bloc" key={f}>
+          <section className="famille" key={f}>
             <h2>{FAMILLES[f]}</h2>
             <ul className="mur">
               {x.map((t) => (
                 <li key={t.id} className={t.le ? 'gagne' : ''}>
                   <Medaille t={t} />
                   <b>{t.nom}</b>
-                  <span className="note">{t.le ? dateCourte(t.le) : t.manque}</span>
+                  <small>{t.le ? dateCourte(t.le) : t.manque}</small>
                 </li>
               ))}
             </ul>
           </section>
         )
       })}
-      <p className="note">Une séance compte si elle rapporte des points : 15 minutes au moins, la moitié des séries prévues, une par jour.</p>
-    </div>
+    </Ecran>
   )
 }
 
@@ -74,7 +69,7 @@ async function imageDuMur(l: Trophee[], seances: number, points: number, photo: 
   const COL = 3, L = 1080, HAUT = 880, SALLE = 800, CASE = 330, c = document.createElement('canvas'), g = c.getContext('2d')!
   c.width = L
   c.height = HAUT + Math.ceil(l.length / COL) * CASE + 110
-  const titre = (px: number) => `700 ${px}px "Instrument Sans Variable", system-ui, sans-serif`, texte = (px: number) => `600 ${px}px "DM Sans Variable", system-ui, sans-serif`
+  const titre = (px: number) => `700 ${px}px "Inter", system-ui, sans-serif`, texte = (px: number) => `600 ${px}px "Inter", system-ui, sans-serif`
   await Promise.all([document.fonts.load(titre(40)), document.fonts.load(texte(30))]).catch(() => {})
   const fond = await charger(photo)
   g.fillStyle = '#11283e'

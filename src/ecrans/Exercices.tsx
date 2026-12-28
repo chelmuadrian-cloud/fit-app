@@ -1,0 +1,120 @@
+import { useState } from 'react'
+import { catalogue, MUSCLES, possible, texteMaterielExercice, type Exercice, type Muscle, type Perso } from '../donnees/exercices'
+import { MATERIEL } from '../donnees/profil'
+import { changerLigne, changerSeance, equivalents, LIMITES, nouvelId, nouvelleLigne, type Ligne, type Seance } from '../donnees/programme'
+import { remplacerPar, retour } from '../navigation'
+import { Case, Ecran, Feuille, Icone, Rond, Vide } from './Cadre'
+import { Nom, type Contexte } from './Programme'
+
+type Groupe = Muscle | 'cardio' | null
+const sansAccent = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const correspond = (e: Exercice, muscle: Groupe, mots: string) =>
+  (!muscle || (muscle === 'cardio' ? e.role === 'cardio' || e.role === 'atelier' : e.muscles.includes(muscle))) && (!mots || sansAccent(e.nom).includes(mots))
+const detail = (e: Exercice) => [e.muscles.map((m) => MUSCLES[m]).join(', ') || 'Cardio', texteMaterielExercice(e)].filter(Boolean).join(' · ')
+
+/**
+ * La bibliothèque d'exercices. Sans séance : on en crée une. Avec : on la complète. Avec une ligne : on la remplace.
+ * On coche tout ce qu'on veut ; pour remplacer, un seul toucher suffit.
+ */
+export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: boolean }) {
+  const { racine, prog, cat, profil, seance: s, ligne, exo, changer, d, changerPerso } = c
+  const propose = `Séance ${prog.seances.length + 1}`
+  const [nom, setNom] = useState(propose)
+  const [coches, setCoches] = useState<string[]>([])
+  const [muscle, setMuscle] = useState<Groupe>(null)
+  const [cherche, setCherche] = useState('')
+  const [tout, setTout] = useState(false)
+  const base = s ? `${racine}/seance/${s.id}` : racine
+  const page = `${racine}/${ligne ? `remplacer/${s!.id}/${ligne.id}` : s ? `ajouter/${s.id}` : 'creer'}`
+  const ancien = ligne && cat.get(ligne.exercice)!
+
+  const mots = sansAccent(cherche.trim())
+  const proches = !!ancien && !muscle && !mots && !tout
+  const deja = new Set(s?.exercices.map((l) => l.exercice))
+  const reste = LIMITES.exercices - (s?.exercices.length ?? 0)
+  const liste = (proches ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) => tout || coches.includes(e.id) || possible(e, profil)))
+    .filter((e) => !deja.has(e.id) && correspond(e, muscle, mots))
+
+  const prendre = (e: Exercice) => {
+    // même genre d'exercice : on garde les réglages choisis
+    const garde = ancien!.unite === e.unite && ancien!.gros === e.gros && !ancien!.fixe && !e.fixe && ancien!.charge === e.charge
+    changer(changerLigne(prog, s!.id, ligne!.id, garde ? { exercice: e.id } : { ...nouvelleLigne(e, profil), id: ligne!.id }), `${ancien!.nom} remplacé.`)
+    retour(base)
+  }
+  const garder = () => {
+    const lignes = coches.map((id) => nouvelleLigne(cat.get(id)!, profil))
+    if (s) {
+      changer(changerSeance(prog, s.id, (y) => ({ ...y, exercices: [...y.exercices, ...lignes] })))
+      return retour(base)
+    }
+    const id = nouvelId()
+    changer({ ...prog, seances: [...prog.seances, { id, nom: nom.trim().slice(0, 40) || propose, exercices: lignes }] })
+    remplacerPar(`${racine}/seance/${id}`)
+  }
+  const ajoute = async (p: Perso) => {
+    await changerPerso([...d.perso, p])
+    if (ligne) return prendre(catalogue([p]).get(p.id)!)
+    setCoches([...coches, p.id])
+    setMuscle(null)
+    setCherche('')
+    retour(page)
+  }
+  const puce = (k: Groupe, t: string) => <button key={t} aria-pressed={muscle === k} onClick={() => setMuscle(muscle === k ? null : k)}>{t}</button>
+  const n = coches.length
+  return (
+    <>
+      <Ecran titre={ligne ? 'Remplacer' : s ? 'Ajouter' : 'Nouvelle séance'} retour={base} action={<Rond n="plus" nom="Créer un exercice" vers={`${page}/exo`} />}
+        entete={
+          <>
+            {!s && <Nom valeur={nom} changer={setNom} />}
+            <input type="search" placeholder="Chercher" aria-label="Chercher un exercice" value={cherche} enterKeyHint="search" onChange={(e) => setCherche(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+            <div className="puces" role="group" aria-label="Filtrer">
+              {profil.lieu === 'maison' && <button aria-pressed={!tout} onClick={() => setTout(!tout)}>Mon matériel</button>}
+              {(Object.keys(MUSCLES) as Muscle[]).map((m) => puce(m, MUSCLES[m]))}
+              {puce('cardio', 'Cardio')}
+            </div>
+          </>
+        }
+        pied={!ligne && <button className="principal" disabled={!n} onClick={garder}>{n === 0 ? 'Choisis des exercices' : `${s ? 'Ajouter' : 'Créer'} · ${n} exercice${n > 1 ? 's' : ''}`}</button>}>
+        <ul className="liste a-bouton">
+          {liste.map((e) => {
+            const oui = coches.includes(e.id)
+            const texte = <span className="deux-lignes"><b>{e.nom}</b><small>{detail(e)}</small></span>
+            return (
+              <li key={e.id}>
+                {ligne ? <button className="ligne" onClick={() => prendre(e)}>{texte}</button>
+                  : <button className="ligne" role="checkbox" aria-checked={oui} disabled={!oui && n >= reste} onClick={() => setCoches(oui ? coches.filter((x) => x !== e.id) : [...coches, e.id])}>{texte}<Case oui={oui} /></button>}
+              </li>
+            )
+          })}
+        </ul>
+        {liste.length === 0 && <Vide n="croix" action={<a className="secondaire" href={`#/${page}/exo`}><Icone n="plus" />Créer un exercice</a>}>Aucun exercice</Vide>}
+        {proches && <button className="secondaire" onClick={() => setTout(true)}>Tous les exercices</button>}
+      </Ecran>
+      {exo && <Creer muscle={(muscle === 'cardio' ? null : muscle) ?? ancien?.muscles[0]} fermer={page} valider={ajoute} />}
+    </>
+  )
+}
+
+function Creer({ muscle, valider, fermer }: { muscle?: Muscle; valider: (p: Perso) => Promise<void>; fermer: string }) {
+  const [p, setP] = useState<Omit<Perso, 'id'>>({ nom: '', muscle: muscle ?? 'pectoraux', materiel: 'salle', unite: 'rep' })
+  const [erreur, setErreur] = useState('')
+  const garder = () => {
+    if (!p.nom.trim()) return setErreur('Il manque le nom.')
+    valider({ ...p, nom: p.nom.trim(), id: `perso-${nouvelId()}` }).catch(() => setErreur('Pas enregistré. Réessaie.'))
+  }
+  const liste = (nom: string, valeur: string, choix: [string, string][], changer: (x: string) => void) => (
+    <label className="ligne-choix"><span>{nom}</span><select value={valeur} onChange={(e) => changer(e.target.value)}>{choix.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+  )
+  return (
+    <Feuille titre="Créer un exercice" bouton="Annuler" fermer={fermer} pied={<button className="principal" onClick={garder}><Icone n="fait" />Créer</button>}>
+      <input className="nom" placeholder="Nom" aria-label="Nom de l’exercice" value={p.nom} maxLength={40} autoComplete="off" enterKeyHint="done" aria-invalid={!!erreur} aria-describedby="err-nom" onChange={(e) => { setErreur(''); setP({ ...p, nom: e.target.value }) }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      <p id="err-nom" role="alert" className="erreur">{erreur}</p>
+      <div className="groupe">
+        {liste('Muscle', p.muscle, Object.entries(MUSCLES), (x) => setP({ ...p, muscle: x as Muscle }))}
+        {liste('Matériel', p.materiel, [['salle', 'Machine de salle'], ['corps', 'Aucun'], ...Object.entries(MATERIEL)], (x) => setP({ ...p, materiel: x as Perso['materiel'] }))}
+        {liste('On compte', p.unite, [['rep', 'Répétitions'], ['s', 'Secondes']], (x) => setP({ ...p, unite: x as Perso['unite'] }))}
+      </div>
+    </Feuille>
+  )
+}

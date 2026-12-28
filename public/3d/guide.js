@@ -69,7 +69,7 @@ window.Scene3D={ouvrir:()=>pret??=(async()=>{
   const bas=e=>{if(doigt||e.button)return;doigt={id:e.pointerId,x:e.clientX,t:e.timeStamp,x0:e.clientX,pris:false};v=0},
    va=e=>{if(!doigt||e.pointerId!=doigt.id)return;if(!doigt.pris){if(Math.abs(e.clientX-doigt.x0)<6)return;doigt.pris=true;doigt.x=e.clientX;doigt.t=e.timeStamp;try{hote.setPointerCapture(e.pointerId)}catch{}surTour?.();return}
     const d=(doigt.x-e.clientX)*96/Math.max(300,hote.clientWidth),dt=Math.max(1,e.timeStamp-doigt.t)/1000;az=Math.max(MIN-60,Math.min(MAX+60,az+d));v=v*.6+Math.max(-220,Math.min(220,d/dt))*.4;doigt.x=e.clientX;doigt.t=e.timeStamp;lancer()},
-   haut=e=>{if(!doigt||e.pointerId!=doigt.id)return;const pris=doigt.pris;if(calme.matches||e.type!='pointerup'||e.timeStamp-doigt.t>90)v=0;doigt=null;if(pris)lancer()},
+   haut=e=>{/* au doigt, prendre la main au canevas envoie déjà cet événement depuis lui : ce n'est pas la fin du geste */if(!doigt||e.pointerId!=doigt.id||(e.type=='lostpointercapture'&&e.target!=hote))return;const pris=doigt.pris;if(calme.matches||e.type!='pointerup'||e.timeStamp-doigt.t>90)v=0;doigt=null;if(pris)lancer()},
    touche=e=>{const d={ArrowLeft:-10,ArrowRight:10}[e.key];if(!d)return;e.preventDefault();v=0;az=Math.max(MIN,Math.min(MAX,az+d));surTour?.();lancer()},
    perte=e=>{e.preventDefault();perdu=true;cv.style.visibility='hidden'},retour=()=>{perdu=false;cv.style.visibility='';lancer()};
   const ev=[[hote,'pointerdown',bas],[hote,'pointermove',va],[hote,'pointerup',haut],[hote,'pointercancel',haut],[hote,'lostpointercapture',haut],[hote,'keydown',touche],[cv,'webglcontextlost',perte],[cv,'webglcontextrestored',retour]];ev.forEach(([o,n,f])=>o.addEventListener(n,f));

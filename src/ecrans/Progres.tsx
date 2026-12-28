@@ -1,62 +1,59 @@
 import { useState } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
+import { bilan, bilanDu } from '../donnees/coach'
 import { catalogue } from '../donnees/exercices'
-import { bilan } from '../donnees/coach'
 import {
   corrigerSerie, dateCourte, enleverSerie, FORMULES, mesures, nomMesure, parDate, points, records, resumeSeance, suivis, texteDate, texteMesure, type Mesure, type Suivi,
 } from '../donnees/progres'
 import { estCardio, texteNombre, texteSeries, type SeanceFaite } from '../donnees/seance'
 import { joursPrevus } from '../donnees/semaine'
-import { aller } from '../navigation'
+import { CIBLES_MAX } from '../donnees/profil'
+import { remplacerPar, retour } from '../navigation'
+import { Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { Graphique } from './Graphique'
-import { Barres } from './Objectifs'
-import { Fleche } from './Programme'
+import { MesObjectifs, Peser, UnObjectif } from './Objectifs'
 import { MinutesEtKm, Nombre, pasNombre, Ressentis, UNITES } from './Seance'
 
-type Props = { d: Donnees; page: string[]; ecrire: (x: Ecriture, annulable?: { texte: string; refaire: Ecriture }) => void }
-const DROITE = 'M9 5l7 7-7 7', RETOUR = 'M15 5l-7 7 7 7'
+type Props = { d: Donnees; page: string[]; ecrire: (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void; enregistrer: (x: Ecriture) => Promise<void> }
+const VUES = [['progres', 'Objectifs'], ['progres/seances', 'Séances'], ['progres/exercices', 'Exercices']] as const
 
 export function Progres(props: Props) {
-  const { d, page } = props
-  const [vue, setVue] = useState<'seances' | 'exercices'>('seances')
-  if (page[0] === 'seance') {
-    const f = d.historique.find((x) => x.id === page[1])
-    if (f) return <UneSeanceFaite key={f.id} {...props} f={f} />
-  }
-  if (page[0] === 'bilan' && d.historique.length) return <Bilan {...props} />
+  const { d, page, ecrire, enregistrer } = props
+  const [nom, a, b, k] = page
   const liste = suivis(d.historique)
-  if (page[0] === 'exercice') {
-    const s = liste.find((x) => x.id === page[1])
-    if (s) return <UnExercice key={s.id} s={s} />
+  const f = nom === 'seance' && d.historique.find((x) => x.id === a)
+  if (f) {
+    const [i, j] = (b === 'serie' ? k ?? '' : '').split('-').map(Number)
+    return <><UneSeanceFaite key={f.id} {...props} f={f} />{f.exercices[i]?.series[j] && <UneSerie key={k} {...props} f={f} i={i} k={j} />}</>
   }
-  return (
-    <div className="contenu">
-      <h1>Progrès</h1>
-      {!!d.profil?.cibles.length && <section className="carte"><h2>Mes objectifs</h2><Barres d={d} /></section>}
-      {d.historique.length === 0 ? (
-        <p className="intro">Tes séances, tes courbes et tes records apparaîtront ici après ta première séance.</p>
-      ) : (
-        <>
-          <div className="puces deux-puces" role="group" aria-label="Affichage">
-            <button aria-pressed={vue === 'seances'} onClick={() => setVue('seances')}>Séances</button>
-            <button aria-pressed={vue === 'exercices'} onClick={() => setVue('exercices')}>Exercices</button>
-          </div>
-          <ul className="exercices">
-            {vue === 'seances'
-              ? parDate(d.historique).map((f) => <li key={f.id}><a href={`#/progres/seance/${f.id}`}><b>{f.nom}</b><span className="note">{texteDate(f.debut)}</span><span className="note">{resumeSeance(f)}</span></a><Fleche d={DROITE} /></li>)
-              : liste.map((s) => {
-                const x = s.seances[s.seances.length - 1]
-                return <li key={s.id}><a href={`#/progres/exercice/${s.id}`}><b>{s.nom}</b><span className="note">{dateCourte(x.le)} : {texteSeries(x.series, s.unite)}</span></a><Fleche d={DROITE} /></li>
-              })}
-          </ul>
-        </>
-      )}
-    </div>
-  )
-}
+  const s = nom === 'exercice' && liste.find((x) => x.id === a)
+  if (s) return <UnExercice key={s.id} s={s} />
+  if (nom === 'bilan' && d.historique.length) return <Bilan {...props} />
 
-function Retour() {
-  return <a className="retour" href="#/progres"><Fleche d={RETOUR} />Progrès</a>
+  const vue = nom === 'seances' || nom === 'exercices' ? nom : 'objectifs'
+  const rien = <Vide n="calendrier">Rien pour l’instant. Ta première séance s’affichera ici.</Vide>
+  const plein = (d.profil?.cibles.length ?? 0) >= CIBLES_MAX
+  return (
+    <>
+      <Ecran key={vue} titre="Progrès" action={vue === 'objectifs' && d.profil && !plein ? <Rond n="plus" nom="Nouvel objectif" vers="progres/objectif" ton="fort" /> : undefined}
+        entete={<Segments nom="Affichage" valeur={vue === 'objectifs' ? 'progres' : `progres/${vue}`} choix={VUES} choisir={remplacerPar} />}>
+        {bilanDu(d.historique, d.bilan, Date.now()) && <a className="rappel" href="#/progres/bilan"><b>Ton bilan de deux mois</b><Icone n="droite" /></a>}
+        {vue === 'objectifs' && (d.profil ? <MesObjectifs d={d} /> : <Vide n="cible" action={<a className="principal" href="#/questions/1">Commencer</a>}>Crée d’abord ton profil.</Vide>)}
+        {vue === 'seances' && (d.historique.length === 0 ? rien : (
+          <ul className="liste">
+            {parDate(d.historique).map((x) => <li key={x.id}><a className="ligne" href={`#/progres/seance/${x.id}`}><span className="deux-lignes"><b>{x.nom}</b><small>{dateCourte(x.debut)} · {resumeSeance(x)}</small></span><Icone n="droite" /></a></li>)}
+          </ul>
+        ))}
+        {vue === 'exercices' && (d.historique.length === 0 ? rien : (
+          <ul className="liste">
+            {liste.map((x) => <li key={x.id}><a className="ligne" href={`#/progres/exercice/${x.id}`}><span className="deux-lignes"><b>{x.nom}</b><small>{texteSeries(x.seances[x.seances.length - 1].series, x.unite)}</small></span><Icone n="droite" /></a></li>)}
+          </ul>
+        ))}
+      </Ecran>
+      {nom === 'objectif' && d.profil && (a === undefined ? !plein : !!d.profil.cibles[Number(a)]) && <UnObjectif key={a} d={d} n={a === undefined ? undefined : Number(a)} enregistrer={enregistrer} />}
+      {nom === 'pesee' && d.profil && <Peser d={d} ecrire={ecrire} />}
+    </>
+  )
 }
 
 function Bilan({ d, ecrire }: Props) {
@@ -65,84 +62,62 @@ function Bilan({ d, ecrire }: Props) {
   const prevu = d.profil && joursPrevus(d.programme, d.profil).jours
   const repondre = (ou: string) => {
     ecrire({ bilan: Date.now() })
-    aller(ou)
+    remplacerPar(ou)
   }
   return (
-    <div className="contenu page">
-      <Retour />
-      <h1>Ton bilan</h1>
-      <p className="note">Depuis le {texteDate(b.depuis)}</p>
-      <dl className="carte">
-        <div><dt>Séances faites</dt><dd>{b.seances}</dd></div>
-        <div><dt>Par semaine{prevu && <small>prévu : {prevu}</small>}</dt><dd>{texteNombre(Math.round(b.parSemaine * 10) / 10)}</dd></div>
-      </dl>
-      <section className="bloc">
-        <h2>Ce qui a progressé</h2>
-        {b.avancees.length ? (
-          <dl className="carte">
-            {b.avancees.slice(0, 6).map((a) => <div key={a.suivi.id}><dt>{a.suivi.nom}</dt><dd>{texteMesure(a.de, a.mesure, a.suivi)} → {texteMesure(a.a, a.mesure, a.suivi)}</dd></div>)}
-          </dl>
-        ) : <p>Rien de mesurable pour l’instant. Un changement de programme peut relancer la progression.</p>}
-        {b.stables > 0 && <p className="note">{b.stables} exercice{b.stables > 1 ? 's' : ''} sans progrès sur la période.</p>}
-      </section>
-      <section className="bloc">
-        <h2>Et maintenant ?</h2>
-        <button className="principal" onClick={() => repondre('programme')}>Je continue</button>
-        <button className="secondaire" onClick={() => repondre('programme/reglages')}>J’ajuste mon programme</button>
-        <button className="secondaire" onClick={() => repondre('modifier/1')}>Je change d’objectif</button>
-      </section>
-    </div>
+    <Ecran titre="Bilan" retour="progres" pied={<button className="principal" onClick={() => repondre('programme')}>Je continue</button>}>
+      <p className="petit-texte">Depuis le {texteDate(b.depuis)}</p>
+      <div className="chiffres">
+        <span><b>{b.seances}</b>séances</span>
+        <span><b>{texteNombre(Math.round(b.parSemaine * 10) / 10)}</b>par semaine{prevu ? `, prévu ${prevu}` : ''}</span>
+      </div>
+      <h2>En progrès</h2>
+      {b.avancees.length ? (
+        <ul className="liste">{b.avancees.slice(0, 6).map((a) => <li key={a.suivi.id}><span className="ligne"><span>{a.suivi.nom}</span><em>{texteMesure(a.de, a.mesure, a.suivi)} → {texteMesure(a.a, a.mesure, a.suivi)}</em></span></li>)}</ul>
+      ) : <p className="petit-texte">Rien de mesurable. Changer de programme peut relancer la progression.</p>}
+      <ul className="liste">
+        {d.programme && <Ligne nom="Ajuster mon programme" onClick={() => repondre(`programme/${d.programme!.id}`)} />}
+        <Ligne nom="Changer d’objectif" onClick={() => repondre('moi/question/1')} />
+      </ul>
+    </Ecran>
   )
 }
 
-function UneSeanceFaite({ d, f, ecrire }: Props & { f: SeanceFaite }) {
-  const [ouverte, setOuverte] = useState<string | null>(null)
-  const cat = catalogue(d.perso)
-  const supprimer = (texte: string) => {
-    ecrire({ supprimer: [f.id] }, { texte, refaire: { seances: [f] } })
-    aller('progres')
-  }
+function UneSeanceFaite({ f, ecrire }: Props & { f: SeanceFaite }) {
   return (
-    <div className="contenu page">
-      <Retour />
-      <h1>{f.nom}</h1>
-      <p className="note">{texteDate(f.debut)}<br />{resumeSeance(f)}</p>
-      <section className="bloc">
-        <h2 id="ressenti">C’était comment ?</h2>
-        <Ressentis f={f} changer={(x) => ecrire({ seances: [x] })} />
-      </section>
-      <p>{estCardio(f) ? 'Touche la durée pour la corriger.' : 'Touche une série pour la corriger.'}</p>
+    <Ecran titre={f.nom} retour="progres/seances" action={<Rond n="poubelle" nom="Supprimer" ton="danger" onClick={() => { ecrire({ supprimer: [f.id] }, { texte: `« ${f.nom} » supprimée.`, refaire: { seances: [f] } }); retour('progres/seances') }} />}>
+      <p className="petit-texte">{texteDate(f.debut)} · {resumeSeance(f)}</p>
+      <Ressentis f={f} changer={(x) => ecrire({ seances: [x] })} />
       {f.exercices.map((e, i) => (
-        <section key={i} className="carte faites">
+        <section key={i}>
           <h2>{e.nom}</h2>
-          {e.series.map((s, k) => {
-            const cle = `${i}-${k}`
-            return (
-              <div key={k}>
-                <button className="ligne-serie" aria-expanded={ouverte === cle} onClick={() => setOuverte(ouverte === cle ? null : cle)}>
-                  <span className="note">{estCardio(f) ? 'Durée' : `Série ${k + 1}`}</span><b>{texteSeries([s], e.unite)}</b><Fleche d={ouverte === cle ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'} />
-                </button>
-                {ouverte === cle && (
-                  <div className="corriger">
-                    {estCardio(f) ? <MinutesEtKm secondes={s.nombre} metres={s.distance} changer={(x) => ecrire({ seances: [corrigerSerie(f, i, k, x)] })} /> : <>
-                    {(s.poids !== null || (cat.get(e.exercice)?.charge ?? true)) && <Nombre nom="Poids" unite="kg" valeur={s.poids} pas={1} max={1000} vide changer={(poids) => ecrire({ seances: [corrigerSerie(f, i, k, { poids })] })} />}
-                    <Nombre nom="Nombre" unite={UNITES[e.unite]} valeur={s.nombre} pas={pasNombre(e.unite, s.nombre)} max={10_000} changer={(nombre) => nombre !== null && ecrire({ seances: [corrigerSerie(f, i, k, { nombre })] })} />
-                    </>}
-                    <button className="secondaire" onClick={() => {
-                      setOuverte(null)
-                      const x = enleverSerie(f, i, k)
-                      if (x) ecrire({ seances: [x] }, { texte: 'Série enlevée.', refaire: { seances: [f] } })
-                      else supprimer('Séance supprimée.')
-                    }}>{estCardio(f) ? 'Supprimer ce cardio' : 'Enlever cette série'}</button>
-                  </div>
-                )}
-              </div>
-            )
-          })}
+          <ul className="liste">
+            {e.series.map((s, k) => <Ligne key={k} nom={estCardio(f) ? 'Durée' : `Série ${k + 1}`} valeur={texteSeries([s], e.unite)} vers={`progres/seance/${f.id}/serie/${i}-${k}`} />)}
+          </ul>
         </section>
       ))}
-      <button className="secondaire" onClick={() => supprimer(`« ${f.nom} » supprimée.`)}>Supprimer la séance</button>
-    </div>
+    </Ecran>
+  )
+}
+
+function UneSerie({ d, f, i, k, ecrire }: Props & { f: SeanceFaite; i: number; k: number }) {
+  const e = f.exercices[i], s = e.series[k], base = `progres/seance/${f.id}`
+  const charge = s.poids !== null || (catalogue(d.perso).get(e.exercice)?.charge ?? true)
+  return (
+    <Feuille titre={estCardio(f) ? e.nom : `${e.nom}, série ${k + 1}`} fermer={base}>
+      {estCardio(f) ? <MinutesEtKm secondes={s.nombre} metres={s.distance} changer={(x) => ecrire({ seances: [corrigerSerie(f, i, k, x)] })} /> : (
+        <>
+          {charge && <Nombre nom="Poids" unite="kg" valeur={s.poids} pas={1} max={1000} vide changer={(poids) => ecrire({ seances: [corrigerSerie(f, i, k, { poids })] })} />}
+          <Nombre nom="Nombre" unite={UNITES[e.unite]} valeur={s.nombre} pas={pasNombre(e.unite, s.nombre)} max={10_000} changer={(nombre) => nombre !== null && ecrire({ seances: [corrigerSerie(f, i, k, { nombre })] })} />
+        </>
+      )}
+      <button className="secondaire danger" onClick={() => {
+        const x = enleverSerie(f, i, k)
+        if (x) ecrire({ seances: [x] }, { texte: 'Série enlevée.', refaire: { seances: [f] } })
+        else ecrire({ supprimer: [f.id] }, { texte: 'Séance supprimée.', refaire: { seances: [f] } })
+        retour(x ? base : 'progres/seances')
+      }}><Icone n="poubelle" />Enlever</button>
+    </Feuille>
   )
 }
 
@@ -151,31 +126,15 @@ function UnExercice({ s }: { s: Suivi }) {
   const [m, setM] = useState<Mesure>(choix[0])
   const p = points(s, m)
   return (
-    <div className="contenu page">
-      <Retour />
-      <h1>{s.nom}</h1>
-      <div className={`puces ${choix.length === 2 ? 'deux-puces' : ''}`} role="group" aria-label="Mesure">
-        {choix.map((x) => <button key={x} aria-pressed={x === m} onClick={() => setM(x)}>{nomMesure(x, s)}</button>)}
-      </div>
+    <Ecran titre={s.nom} retour="progres/exercices" entete={choix.length > 1 && <Segments nom="Mesure" valeur={m} choix={choix.map((x) => [x, nomMesure(x, s)] as const)} choisir={setM} />}>
       <section className="carte">
-        {p.length > 0 ? <Graphique key={m} p={p} m={m} s={s} /> : <p>Rien à afficher : note un poids pendant ta prochaine séance.</p>}
-        <p className="note">{FORMULES[m](s)}{p.length === 1 && ' La courbe commencera à la deuxième séance.'}</p>
+        {p.length > 0 ? <Graphique key={m} p={p} m={m} s={s} /> : <p>Note un poids pendant ta prochaine séance.</p>}
+        <p className="petit-texte">{FORMULES[m](s)}</p>
       </section>
-      <section className="bloc">
-        <h2>Mes records</h2>
-        <dl className="carte">
-          {records(s).map((r) => <div key={r.nom}><dt>{r.nom}<small>{dateCourte(r.le)}</small></dt><dd>{r.valeur}</dd></div>)}
-        </dl>
-      </section>
-      <section className="bloc">
-        <h2>Séance par séance</h2>
-        <ul className="exercices">
-          {[...s.seances].reverse().map((x) => {
-            const v = p.find((q) => q.seance === x.seance)
-            return <li key={x.seance}><a href={`#/progres/seance/${x.seance}`}><b>{texteSeries(x.series, s.unite)}</b><span className="note">{dateCourte(x.le)}{v && m !== 'poids' && m !== 'nombre' ? ` : ${nomMesure(m, s).toLowerCase()} ${texteMesure(v.valeur, m, s)}` : ''}</span></a><Fleche d={DROITE} /></li>
-          })}
-        </ul>
-      </section>
-    </div>
+      <h2>Records</h2>
+      <ul className="liste">{records(s).map((r) => <li key={r.nom}><span className="ligne"><span className="deux-lignes"><b>{r.nom}</b><small>{dateCourte(r.le)}</small></span><em>{r.valeur}</em></span></li>)}</ul>
+      <h2>Séances</h2>
+      <ul className="liste">{[...s.seances].reverse().map((x) => <Ligne key={x.seance} nom={dateCourte(x.le)} valeur={texteSeries(x.series, s.unite)} vers={`progres/seance/${x.seance}`} />)}</ul>
+    </Ecran>
   )
 }

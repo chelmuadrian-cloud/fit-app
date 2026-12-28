@@ -1,118 +1,98 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { actuel, avisCible, noterPesee, POIDS, refusCible, suiviCible } from '../donnees/objectifs'
-import { BUTS, CIBLES_MAX, type But, type Cible } from '../donnees/profil'
-import { dateCourte } from '../donnees/progres'
+import { BUTS, type But, type Cible } from '../donnees/profil'
 import { texteNombre } from '../donnees/seance'
-import { aller } from '../navigation'
-import { Page } from './Programme'
+import { retour } from '../navigation'
+import { Feuille, Icone, Segments, Vide } from './Cadre'
 import { Nombre } from './Seance'
 
-const unite = (q: But['quoi']) => BUTS[q].unite
-type Ecrire = (x: Ecriture, a?: { texte: string; refaire: Ecriture }) => void
+const unite = (q: But['quoi']) => BUTS[q].unite.replace('répétitions', 'rép.').replace('secondes', 's').replace('minutes', 'min')
+const avec = (n: number, q: But['quoi']) => `${texteNombre(n)}\u00a0${unite(q)}`
 
-/** Une barre par objectif : départ, aujourd'hui, cible. */
-export function Barres({ d, lien }: { d: Donnees; lien?: boolean }) {
+/** Une carte par objectif : d'où on part, où on en est, où on va. */
+export function MesObjectifs({ d }: { d: Donnees }) {
+  const l = d.profil!.cibles
+  if (!l.length) return <Vide n="cible" action={<a className="principal" href="#/progres/objectif">Choisir un objectif</a>}>Vise un poids, une durée ou un nombre.</Vide>
   return (
     <>
-      {d.profil!.cibles.map((c, i) => {
-        const s = suiviCible(c, d.historique, d.pesees), pesee = c.quoi === 'poids' && d.pesees.at(-1)
-        const titre = <><b>{BUTS[c.quoi].nom}</b><span>{s.atteint ? 'Atteint' : `${s.actuel ? `${texteNombre(s.actuel)} ${c.quoi === 'poids' ? 'vers' : 'sur'} ` : ''}${texteNombre(c.valeur)}\u00a0${unite(c.quoi)}`}</span></>
-        const notes = [c.depart > 0 && `Départ ${texteNombre(c.depart)}\u00a0${unite(c.quoi)}`, pesee && `pesée du ${dateCourte(pesee.le)}`].filter(Boolean).join(', ')
+      {l.map((c, i) => {
+        const s = suiviCible(c, d.historique, d.pesees)
+        const avis = s.atteint ? undefined : avisCible(c, s.actuel, d.programme)[0]
         return (
-          <div className="cible" key={c.quoi}>
-            {lien ? <a href={`#/moi/objectif/${i}`}>{titre}</a> : <a>{titre}</a>}
-            <div className="avance large" role="progressbar" aria-label={`Avancement : ${BUTS[c.quoi].nom}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(s.part * 100)}><i style={{ width: `${s.part * 100}%` }} /></div>
-            {notes && <p className="note">{notes}</p>}
-            {lien && !s.atteint && avisCible(c, s.actuel, d.programme).map((x) => <p key={x} className="note">{x}</p>)}
-          </div>
+          <article className={`cible ${s.atteint ? 'atteinte' : ''}`} key={c.quoi}>
+            <a href={`#/progres/objectif/${i}`}>
+              <b>{BUTS[c.quoi].nom}</b><Icone n="droite" />
+              <span className="valeur">{texteNombre(s.actuel)}<small> / {avec(c.valeur, c.quoi)}</small></span>
+              <span className="avance" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(s.part * 100)}><i style={{ width: `${s.part * 100}%` }} /></span>
+            </a>
+            {c.quoi === 'poids' ? <a className="peser" href="#/progres/pesee"><Icone n="plus" />Me peser</a> : avis && <p className="petit-texte">{avis}</p>}
+          </article>
         )
       })}
     </>
   )
 }
 
-export function MesObjectifs({ d, ecrire }: { d: Donnees; ecrire: Ecrire }) {
-  const [pese, setPese] = useState<number | null>(null)
-  const l = d.profil!.cibles
+export function Peser({ d, ecrire }: { d: Donnees; ecrire: (x: Ecriture, a?: { texte: string; refaire?: Ecriture }) => void }) {
+  const [kg, setKg] = useState(d.pesees.at(-1)?.kg ?? 70)
   return (
-    <section className="carte">
-      <h2>Mes objectifs</h2>
-      {l.length === 0 && <p>Par exemple 80 kg au développé couché, ou 30 minutes de rameur. Trois au maximum.</p>}
-      <Barres d={d} lien />
-      {l.some((c) => c.quoi === 'poids') && (pese === null
-        ? <button type="button" className="secondaire" onClick={() => setPese(d.pesees.at(-1)?.kg ?? 70)}>Noter mon poids</button>
-        : (
-          <>
-            <Nombre nom="Mon poids aujourd’hui" unite="kg aujourd’hui" valeur={pese} pas={0.5} max={POIDS.max} changer={(n) => setPese(Math.max(POIDS.min, n ?? POIDS.min))} />
-            <div className="boutons">
-              <button type="button" className="principal" onClick={() => { ecrire({ pesees: noterPesee(d.pesees, pese, Date.now()) }, { texte: 'Poids noté.', refaire: { pesees: d.pesees } }); setPese(null) }}>Enregistrer</button>
-              <button type="button" onClick={() => setPese(null)}>Annuler</button>
-            </div>
-          </>
-        ))}
-      {l.length < CIBLES_MAX ? <a className="secondaire" href="#/moi/objectif">Ajouter un objectif</a> : <p className="note">Trois objectifs à la fois, c’est le maximum. Enlève-en un pour en choisir un autre.</p>}
-    </section>
+    <Feuille titre="Mon poids" bouton="Annuler" fermer="progres" pied={<button className="principal" onClick={() => { ecrire({ pesees: noterPesee(d.pesees, kg, Date.now()) }); retour('progres') }}>Noter</button>}>
+      <Nombre nom="Mon poids" unite="kg" valeur={kg} pas={0.5} max={POIDS.max} changer={(n) => setKg(Math.max(POIDS.min, n ?? POIDS.min))} />
+    </Feuille>
   )
 }
 
-const GENRES = { force: 'Force', corps: 'Sans poids', cardio: 'Cardio', poids: 'Poids du corps' } as const
+const GENRES = { force: 'Force', corps: 'Sans poids', cardio: 'Cardio', poids: 'Poids' } as const
 type Genre = keyof typeof GENRES
-const genre = (q: But['quoi']): Genre => (q === 'poids' ? 'poids' : /-(min|km)$/.test(q) ? 'cardio' : unite(q) === 'kg' ? 'force' : 'corps')
+const genre = (q: But['quoi']): Genre => (q === 'poids' ? 'poids' : /-(min|km)$/.test(q) ? 'cardio' : BUTS[q].unite === 'kg' ? 'force' : 'corps')
 const ORDRE: But['quoi'][] = ['developpe', 'squat', 'souleve', 'halteres']
 const CLES = Object.keys(BUTS) as But['quoi'][]
+/** Une première cible raisonnable, à changer d'un toucher. */
+const proposer = (q: But['quoi'], a: number): number =>
+  q === 'poids' ? a : a > 0 ? (BUTS[q].unite === 'kg' ? Math.max(a + 2.5, Math.round((a * 1.1) / 2.5) * 2.5) : Math.ceil(a * 1.2)) : ({ kg: q === 'halteres' ? 20 : 60, répétitions: 10, secondes: 60, minutes: 30, km: 5 } as const)[BUTS[q].unite]
 
 /** Choisir ou changer un objectif. n : sa place, absente pour un nouveau. */
 export function UnObjectif({ d, n, enregistrer }: { d: Donnees; n?: number; enregistrer: (x: Ecriture) => Promise<void> }) {
   const profil = d.profil!, avant: Cible | undefined = n === undefined ? undefined : profil.cibles[n]
   const pris = new Set(profil.cibles.filter((c) => c !== avant).map((c) => c.quoi))
   const libres = (g: Genre) => (g === 'force' ? ORDRE : CLES.filter((q) => genre(q) === g)).filter((q) => !pris.has(q))
-  const [g, setG] = useState<Genre>(avant ? genre(avant.quoi) : 'force')
-  const [quoi, setQuoi] = useState<But['quoi']>(avant?.quoi ?? libres('force')[0] ?? 'developpe')
-  const [texte, setTexte] = useState(avant ? texteNombre(avant.valeur) : '')
+  const depart = (q: But['quoi']) => actuel(q, d.historique, d.pesees)
+  const premier = avant?.quoi ?? (['force', 'corps', 'cardio'] as const).flatMap(libres)[0]
+  const [quoi, setQuoi] = useState<But['quoi']>(premier)
   const [poids, setPoids] = useState<number>(d.pesees.at(-1)?.kg ?? 70)
+  const [valeur, setValeur] = useState(avant?.valeur ?? proposer(premier, depart(premier)))
   const [erreur, setErreur] = useState('')
-  const a = quoi === 'poids' ? poids : actuel(quoi, d.historique, d.pesees)
-  const valeur = Number(texte.trim().replace(',', '.'))
-  const genres = (Object.keys(GENRES) as Genre[]).filter((x) => libres(x).length)
-  const choisir = (q: But['quoi']) => { setQuoi(q); setErreur('') }
-  const poser = async (cibles: Cible[], x: Ecriture = {}) => {
-    await enregistrer({ profil: { ...profil, cibles }, ...x }).then(() => aller('moi'), () => {})
-  }
-  const valider = async (e: FormEvent) => {
-    e.preventDefault()
-    const non = texte.trim() === '' ? 'Écris ton objectif.' : refusCible(quoi, valeur, a)
+  const g = genre(quoi)
+  const a = quoi === 'poids' ? poids : depart(quoi)
+  const choisir = (q: But['quoi']) => { setQuoi(q); setErreur(''); setValeur(proposer(q, q === 'poids' ? poids : depart(q))) }
+  const poser = (cibles: Cible[], x: Ecriture = {}) => { enregistrer({ profil: { ...profil, cibles }, ...x }).then(() => retour('progres'), () => {}) }
+  const valider = () => {
+    const non = refusCible(quoi, valeur, a)
     if (non) return setErreur(non)
     // le départ ne bouge pas quand on change seulement la valeur visée
     const c: Cible = { quoi, valeur, depart: avant?.quoi === quoi && avant.depart > 0 ? avant.depart : a }
     const pesees = quoi === 'poids' && poids !== d.pesees.at(-1)?.kg ? { pesees: noterPesee(d.pesees, poids, Date.now()) } : {}
-    await poser(avant ? profil.cibles.map((x) => (x === avant ? c : x)) : [...profil.cibles, c], pesees)
+    poser(avant ? profil.cibles.map((x) => (x === avant ? c : x)) : [...profil.cibles, c], pesees)
   }
-  const avis = valeur > 0 && !refusCible(quoi, valeur, a) ? avisCible({ quoi, valeur }, a, d.programme) : []
+  const genres = (Object.keys(GENRES) as Genre[]).filter((x) => libres(x).length)
   return (
-    <Page titre={avant ? 'Mon objectif' : 'Nouvel objectif'} retour="moi" nomRetour="Moi">
-      <form className="objectif" onSubmit={valider} noValidate>
-        <div className="puces deux-puces" role="group" aria-label="Genre d’objectif">
-          {genres.map((x) => <button type="button" key={x} aria-pressed={g === x} onClick={() => { setG(x); choisir(libres(x)[0]) }}>{GENRES[x]}</button>)}
-        </div>
-        {g !== 'poids' && (
-          <label>{g === 'cardio' ? 'Cardio' : 'Exercice'}
+    <Feuille titre="Objectif" bouton="Annuler" fermer="progres" pied={<button className="principal" onClick={valider}>Valider</button>}>
+      <Segments nom="Genre" valeur={g} choix={genres.map((x) => [x, GENRES[x]] as const)} choisir={(x) => choisir(libres(x)[0])} />
+      {g !== 'poids' && (
+        <div className="groupe">
+          <label className="ligne-choix"><span>{g === 'cardio' ? 'Machine' : 'Exercice'}</span>
             <select value={quoi} onChange={(e) => choisir(e.target.value as But['quoi'])}>
-              {libres(g).map((q) => <option key={q} value={q}>{BUTS[q].nom}{g === 'cardio' ? `, en ${unite(q)}` : ''}</option>)}
+              {libres(g).map((q) => <option key={q} value={q}>{BUTS[q].nom}{g === 'cardio' ? ` (${unite(q)})` : ''}</option>)}
             </select>
           </label>
-        )}
-        {quoi === 'poids'
-          ? <section className="carte correction"><Nombre nom="Mon poids aujourd’hui" unite="kg aujourd’hui" valeur={poids} pas={0.5} max={POIDS.max} changer={(x) => { setPoids(Math.max(POIDS.min, x ?? POIDS.min)); setErreur('') }} /></section>
-          : <p className="note">{a > 0 ? `Ton meilleur : ${texteNombre(a)}\u00a0${unite(quoi)}` : 'Pas encore de résultat dans tes séances.'}</p>}
-        <label>Mon objectif ({unite(quoi)}{quoi === 'halteres' ? ' par haltère' : ''})
-          <input inputMode="decimal" autoComplete="off" enterKeyHint="done" value={texte} onChange={(e) => { setTexte(e.target.value); setErreur('') }} aria-invalid={!!erreur} aria-describedby="err-objectif" />
-        </label>
-        <p id="err-objectif" role="alert" className="erreur">{erreur}</p>
-        {avis.map((x) => <p key={x} className="note">{x}</p>)}
-        <button className="principal">Enregistrer</button>
-        {avant && <button type="button" className="secondaire danger" onClick={() => void poser(profil.cibles.filter((x) => x !== avant))}>Enlever cet objectif</button>}
-      </form>
-    </Page>
+        </div>
+      )}
+      {quoi === 'poids' && <><h3>Aujourd’hui</h3><Nombre nom="Mon poids aujourd’hui" unite="kg" valeur={poids} pas={0.5} max={POIDS.max} changer={(x) => { setPoids(Math.max(POIDS.min, x ?? POIDS.min)); setErreur('') }} /><h3>Objectif</h3></>}
+      <Nombre key={quoi} nom="Objectif" unite={BUTS[quoi].unite + (quoi === 'halteres' ? ' par haltère' : '')} valeur={valeur} pas={quoi === 'poids' ? 0.5 : BUTS[quoi].unite === 'secondes' ? 5 : 1} max={BUTS[quoi].max} changer={(x) => { setValeur(x ?? 1); setErreur('') }} />
+      {quoi !== 'poids' && a > 0 && <p className="petit-texte">Ton meilleur : {avec(a, quoi)}</p>}
+      <p role="alert" className="erreur">{erreur}</p>
+      {avant && <button className="secondaire danger" onClick={() => poser(profil.cibles.filter((x) => x !== avant))}><Icone n="poubelle" />Enlever</button>}
+    </Feuille>
   )
 }

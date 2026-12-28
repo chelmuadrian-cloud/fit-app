@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { DUREES, JOURS, LIEUX, MATERIEL, NIVEAUX, OBJECTIFS, PERSONNAGES, type Brouillon, type Profil } from '../donnees/profil'
+import { DUREES, JOURS, LIEUX, MACHINES, MATERIEL, NIVEAUX, OBJECTIFS, PERSONNAGES, type Brouillon, type Profil } from '../donnees/profil'
 
 const cles = <T extends object>(o: T) => Object.keys(o) as (keyof T)[]
 
@@ -73,8 +73,13 @@ export function Question({ n, depart, modifier, surSuite, surRetour }: {
           <div className="materiel" role="group" aria-labelledby="mat">
             <h2 id="mat">Coche ce que tu as</h2>
             <p className="note">Rien ? Continue, on utilisera le poids du corps.</p>
+            <h3>Machines</h3>
             <div className="grille deux">
-              {cles(MATERIEL).map((m) => <Choix key={m} multiple actif={b.materiel!.includes(m)} onClick={() => basculer(m)}>{MATERIEL[m]}</Choix>)}
+              {MACHINES.map((m) => <Choix key={m} multiple actif={b.materiel!.includes(m)} onClick={() => basculer(m)}>{MATERIEL[m]}</Choix>)}
+            </div>
+            <h3>Petit matériel</h3>
+            <div className="grille deux">
+              {cles(MATERIEL).filter((m) => !MACHINES.includes(m)).map((m) => <Choix key={m} multiple actif={b.materiel!.includes(m)} onClick={() => basculer(m)}>{MATERIEL[m]}</Choix>)}
             </div>
           </div>
         )}

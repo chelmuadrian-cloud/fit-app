@@ -1,5 +1,5 @@
 import { BUTS, type But } from './profil'
-import { dureeSeance, nombreSeries, texteDuree, texteNombre, volume, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
+import { dureeSeance, estCardio, texteSeries, nombreSeries, texteDuree, texteNombre, texteSecondes, volume, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
 
 /** Force estimée sur une répétition (formule d'Epley) : poids × (1 + répétitions ÷ 30). Pour une répétition, c'est le poids lui-même. */
 export const forceEstimee = (poids: number, repetitions: number) => (repetitions <= 1 ? poids : poids * (1 + repetitions / 30))
@@ -38,7 +38,7 @@ export const FORMULES: Record<Mesure, (s: Suivi) => string> = {
 }
 const uniteMesure = (m: Mesure, s: Suivi) => (m === 'poids' || m === 'volume' || m === 'force' ? 'kg' : s.unite === 'rep' ? 'rép.' : s.unite)
 export const texteMesure = (v: number, m: Mesure, s: Suivi) =>
-  `${m === 'volume' ? Math.round(v).toLocaleString('fr-CH') : m === 'force' ? texteNombre(Math.round(v * 2) / 2) : texteNombre(v)}\u00a0${uniteMesure(m, s)}`
+  s.unite === 's' && v >= 120 ? texteSecondes(v) : `${m === 'volume' ? Math.round(v).toLocaleString('fr-CH') : m === 'force' ? texteNombre(Math.round(v * 2) / 2) : texteNombre(v)}\u00a0${uniteMesure(m, s)}`
 
 function mesurer(series: Serie[], m: Mesure): number {
   const max = (f: (s: Serie) => number) => series.reduce((x, s) => Math.max(x, f(s)), 0)
@@ -92,7 +92,7 @@ export function avancement(b: But, h: SeanceFaite[]): { atteint: number; part: n
 }
 
 /* ---- Corrections : chaque fonction rend une nouvelle séance ---- */
-export const corrigerSerie = (f: SeanceFaite, i: number, k: number, x: Partial<Pick<Serie, 'poids' | 'nombre'>>): SeanceFaite => ({
+export const corrigerSerie = (f: SeanceFaite, i: number, k: number, x: Partial<Pick<Serie, 'poids' | 'nombre' | 'distance'>>): SeanceFaite => ({
   ...f, exercices: f.exercices.map((e, a) => (a === i ? { ...e, series: e.series.map((s, b) => (b === k ? { ...s, ...x } : s)) } : e)),
 })
 /** null si c'était la dernière série de la séance : il faut alors supprimer la séance. */
@@ -106,5 +106,6 @@ export const texteDate = (t: number) => new Date(t).toLocaleDateString('fr-CH', 
 export const dateCourte = (t: number) => new Date(t).toLocaleDateString('fr-CH', { day: 'numeric', month: 'short', year: '2-digit' })
 export function resumeSeance(f: SeanceFaite): string {
   const n = nombreSeries(f), v = volume(f)
+  if (estCardio(f)) return f.exercices.map((e) => texteSeries(e.series, e.unite)).join(', ')
   return [texteDuree(dureeSeance(f)), `${n}\u00a0série${n > 1 ? 's' : ''}`, v > 0 ? `${Math.round(v).toLocaleString('fr-CH')}\u00a0kg` : ''].filter(Boolean).join(', ')
 }

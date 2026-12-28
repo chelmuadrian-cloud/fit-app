@@ -130,6 +130,49 @@ input[type='search'] { appearance: none; }
 input::placeholder { color: var(--doux); }
 @media (max-width: 350px) { .reglages { padding: 0 12px; } .compteur > span { font-size: 15px; } .compteur small { font-size: 14px; } .compteur { grid-template-columns: 1fr 48px 66px 48px; } .compteur button { width: 48px; } .compteur output { font-size: 16px; } .puces button { font-size: 15px; } h1 { font-size: 30px; } }
 
+/* semaine et mois */
+h3 { margin: 6px 0 -4px; font: 700 18px/1.2 var(--titre); }
+.bloc { grid-template-columns: minmax(0, 1fr); }
+.bloc > ul, .bloc > .jours { margin-top: 6px; }
+.bloc > .secondaire, .bloc > .principal { margin-top: 6px; }
+.tete .lien { display: grid; place-items: center; text-decoration: none; }
+.semaine { list-style: none; margin: 0; padding: 0; background: var(--carte); border-radius: 16px; overflow: hidden; }
+.semaine li + li { border-top: 1px solid #2f5675; }
+.semaine a { display: grid; grid-template-columns: 48px 1fr 22px; align-items: center; gap: 10px; min-height: 56px; padding: 8px 18px 8px 12px; color: inherit; text-decoration: none; line-height: 1.35; }
+.semaine a > span:nth-child(2) { display: grid; }
+.semaine .jour { display: grid; place-items: center; min-height: 36px; border-radius: 10px; font: 700 16px/1 var(--titre); color: var(--doux); }
+.semaine [aria-current] .jour { background: var(--jaune); color: var(--profond); }
+.semaine .gras { font-weight: 600; }
+.semaine em { font-style: normal; font-weight: 400; color: var(--jaune); }
+.semaine em.reussi { color: var(--turquoise); }
+.semaine svg { width: 22px; height: 22px; display: block; fill: none; stroke: var(--doux); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.semaine .reussi svg { stroke: var(--turquoise); }
+.jours { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.jours button { font: 600 15px 'DM Sans Variable', system-ui, sans-serif; min-height: 52px; padding: 0; border: 0; border-radius: 14px; background: var(--carte); color: var(--encre); cursor: pointer; }
+.jours [aria-pressed='true'] { background: var(--turquoise); color: var(--profond); }
+.exercices button:disabled { opacity: 0.45; cursor: default; }
+.case { width: 30px; height: 30px; display: grid; place-items: center; border: 2px solid #5f8199; border-radius: 9px; pointer-events: none; }
+.case.oui { background: var(--turquoise); border-color: var(--turquoise); }
+.exercices .case svg { color: var(--profond); stroke-width: 3; }
+.exercices li > .croix { width: 48px; min-height: 48px; padding: 0; place-items: center; justify-content: center; margin-right: -13px; }
+.collant { position: sticky; bottom: 0; margin: 0 -20px -28px; padding: 12px 20px 14px; background: var(--fond); }
+.calendrier { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.calendrier .note { font-size: 14px; }
+.calendrier button { font: 600 16px/1 'DM Sans Variable', system-ui, sans-serif; min-height: 50px; padding: 6px 0; display: grid; justify-items: center; align-content: center; gap: 6px; border: 0; border-radius: 12px; background: none; color: var(--encre); cursor: pointer; }
+.calendrier [aria-current] { color: var(--jaune); }
+.calendrier [aria-pressed='true'] { background: #2a5478; }
+.calendrier .dehors { opacity: 0.4; }
+.calendrier i, .legende i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid transparent; }
+i.fait { padding: 0; min-height: 0; background: var(--turquoise); border-color: var(--turquoise) !important; }
+i.prevu { border-color: var(--jaune) !important; }
+.legende { display: flex; gap: 18px; justify-content: center; }
+.legende span { display: flex; align-items: center; gap: 7px; }
+.manquee { gap: 10px; padding: 12px 18px 14px; }
+.manquee .boutons { grid-template-columns: 1fr 1fr; }
+.manquee .boutons button:not(.principal) { min-height: 48px; }
+.une-page .puces button { line-height: 1.2; }
+@media (max-width: 350px) { .jours { gap: 4px; } .jours button { font-size: 14px; border-radius: 10px; } }
+
 /* séance */
 .depart { display: grid; gap: 10px; }
 .choix-mode { display: grid; gap: 8px; }

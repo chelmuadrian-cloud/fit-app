@@ -1,7 +1,7 @@
 # Suivi de fit-app
 
 ## Où on en est
-Étapes 1 à 11 en ligne : l'app est complète (27 décembre 2026). Prochaine étape : les retours du propriétaire après de vraies séances (son, fluidité de la 3D, écran qui reste allumé, partage).
+Étapes 1 à 13 en ligne (28 décembre 2026) : la semaine type, les séances sur mesure et le cardio sont ajoutés. Prochaine étape : les retours du propriétaire après de vraies séances (son, fluidité de la 3D, écran qui reste allumé, partage).
 
 ## Étapes
 | N° | Contenu | État |
@@ -17,13 +17,22 @@
 | 9 | Mur des champions | en ligne |
 | 10 | Animations : squat barre, développé couché, soulevé de terre, tractions, rowing haltères, fentes | en ligne |
 | 11 | Les 46 exercices du catalogue animés, durées et distances comprises | en ligne |
-| 12 | Retouches selon les retours | en cours |
+| 12 | Retouches selon les retours | en ligne |
+| 13 | Machines à la maison, cardio en minutes, semaine type, jour raté, mois, séances sur mesure | en ligne |
 
 Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. Les autres s'ajoutent par petits groupes.
 
 ## Décisions
 - 4 écrans : Ma salle, Programme, Progrès, Moi.
 - Le programme se crée en 5 questions, puis tout est réglable (jours, exercices, séries, repos, bips).
+- Semaine type (`src/donnees/semaine.ts`), validée le 28 décembre 2026 : on crée d'abord ses séances, puis on les pose sur les jours. La semaine se répète ; le mois sert seulement à regarder. Deux entrées : « Propose-moi un programme » (séances déjà placées) ou « Je crée mes séances ».
+- Jour raté : « La faire » ou « La sauter ». La semaine ne se décale jamais. Une séance faite un autre jour de la même semaine compte. Le cardio d'hier n'est pas réclamé.
+- Cardio : séparé des séances, une machine et une durée (5 à 180 min), distance facultative. Gardé comme une séance d'un exercice (`seance: 'cardio'`). Il continue si le téléphone se met en veille. Seul le bouton « J'arrête ici » l'arrête.
+- Points du cardio : 5 par jour, à partir de 10 minutes. Il ne compte ni comme séance de la semaine ni pour les trophées de séances ; si la semaine n'est faite que de cardio, elle se gagne avec le cardio.
+- Semaine tenue : le nombre de jours de séance posés (sinon la réponse du profil).
+- Récupération : un avis si un muscle est travaillé deux jours de suite par des séances (abdos à part) ou s'il n'y a aucun jour libre. Rien n'est bloqué.
+- Un programme d'avant la version 0.12 garde ses séances ; la semaine est vide et « Placer mes séances pour moi » la remplit. Tant qu'elle est vide, l'app propose la séance suivante dans l'ordre.
+- Rameur, SkiErg et course existent en mètres (Hyrox) et à la durée (cardio), avec deux identifiants : les courbes ne mélangent pas mètres et minutes.
 - Questions : une par écran, retour possible, tout se modifie dans Moi. Le prénom n'est pas demandé. Le personnage (femme ou homme) se choisit à la fin.
 - But précis facultatif, dans Moi : un exercice et un nombre.
 - Progression (`src/donnees/coach.ts`) : haut de la fourchette à toutes les séries prévues = +2,5 kg (haltères +1, kettlebell +2). Après « dur » : même poids. Deux séances de suite avec au moins la moitié des séries sous le minimum = −10 %. Sans aucune séance pendant 2 semaines = −10 %, 4 semaines = −20 %, arrondi au saut de poids. Sans poids : +1 répétition (+5 s), puis variante plus dure. La raison s'affiche, tout reste modifiable.
@@ -36,7 +45,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Retours du 27 décembre 2026 (téléphone Android, 385 px de large) : Ma salle tient sur un écran (l'image prend la place qui reste) ; en Guidé, rien ne part avant « C'est parti » quand on choisit le premier poids ; bandeau de mise à jour plus petit ; « Remettre l'app à zéro » dans Moi, avec écran de confirmation et sauvegarde proposée.
 - Boutique : prix fixes, prix payé gardé avec l'achat. Un achat n'est jamais retiré, même à la restauration ; « Annuler » reste possible 15 secondes. Identifiants des articles : ne jamais les changer.
 - Ma salle est une image refaite par la 3D après un achat, puis gardée sur le téléphone, hors sauvegarde (changer `VERSION_IMAGE` si la 3D de la salle change). Nouvel objet : une entrée dans `OBJETS` de `scene.js`, une dans `boutique.ts`, une image dans `public/boutique`.
-- Sauvegarde : un fichier JSON (format 5 depuis l'étape 9, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
+- Sauvegarde : un fichier JSON (format 6 depuis l'étape 13, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
 - iPhone : l'app installée n'a pas les mêmes données que Safari. L'app conseille donc de l'installer avant de répondre.
 - Repos par défaut, gros / petits exercices : force 3 min / 2 min, muscle 2 min / 1 min 15, forme 1 min 15 / 45 s, Hyrox selon l'épreuve / 45 s. Réglable pour le programme, pour un exercice, et pendant la séance (−15 s / +15 s).
 - Séances proposées : 2 jours, corps entier A et B ; 3 jours, corps entier A, B, C pour un débutant, sinon Pousser, Tirer, Jambes ; 4 jours, Haut et Bas deux fois ; 5 jours, Pousser, Tirer, Jambes, Haut, Bas ; 6 jours, Pousser, Tirer, Jambes deux fois. Hyrox : une partie des séances devient « Course et ateliers ».
@@ -71,7 +80,8 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 ## Journal
 - 27 décembre 2026 : parcours utilisateur et rendu 3D validés, lancement du développement, étape 1.
 
-- 27 décembre 2026 : étapes 1 à 11 en ligne.
+- 27 décembre 2026 : étapes 1 à 12 en ligne.
+- 28 décembre 2026 : étape 13, version 0.12.0.
 
 ## Idées
 - Image de sa salle à partager avec ses amis.

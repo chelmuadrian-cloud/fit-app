@@ -12,11 +12,15 @@ export function lirePreferences(x: unknown): Preferences {
   return { mode: p?.mode === 'guide' ? 'guide' : 'libre', tempo }
 }
 
-/** poids en kg, null si l'exercice n'en a pas ou s'il n'est pas noté. nombre : répétitions, secondes ou mètres. */
-export type Serie = { poids: number | null; nombre: number; le: number }
+/** distance en mètres, facultative, pour le cardio à la durée. poids en kg, null si l'exercice n'en a pas ou s'il n'est pas noté. nombre : répétitions, secondes ou mètres. */
+export type Serie = { poids: number | null; nombre: number; le: number; distance?: number }
 export type ExerciceFait = { exercice: string; nom: string; unite: Exercice['unite']; series: Serie[] }
 export type Ressenti = 'facile' | 'juste' | 'dur'
 export type SeanceFaite = { id: string; seance: string; nom: string; debut: number; fin: number; ressenti: Ressenti | null; exercices: ExerciceFait[]; prevu?: { series: number; jours: number } }
+
+/** Le cardio est gardé comme une séance d'un seul exercice, avec ce nom de séance. */
+export const CARDIO = 'cardio'
+export const estCardio = (f: { seance: string }) => f.seance === CARDIO
 
 type LigneEnCours = Ligne & { nom: string; unite: Exercice['unite']; charge: boolean; faites: Serie[]; passe: boolean; conseil?: Conseil | null }
 /**
@@ -157,7 +161,7 @@ export const passerRepos = (e: EnCours, t: number): EnCours =>
 export const changerRepos = (e: EnCours, s: number, t: number): EnCours => (e.phase === 'repos' ? { ...e, finRepos: Math.max(t, e.finRepos + s * 1000) } : e)
 export const lancerChrono = (e: EnCours, t: number): EnCours => ({ ...e, chrono: t + MISE_EN_PLACE })
 
-export const corriger = (e: EnCours, x: Partial<Pick<Serie, 'poids' | 'nombre'>>): EnCours => {
+export const corriger = (e: EnCours, x: Partial<Pick<Serie, 'poids' | 'nombre' | 'distance'>>): EnCours => {
   const d = derniereNotee(e)
   if (!d) return e
   const r = maj(e, d.i, { faites: e.lignes[d.i].faites.map((s, k) => (k === d.k ? { ...s, ...x } : s)) })
@@ -222,6 +226,8 @@ export function terminer(e: EnCours, t: number, jours?: number): SeanceFaite | n
 }
 
 export function dureeSeance(f: SeanceFaite): number {
+  // une seule longue série : sa durée est déjà connue
+  if (estCardio(f)) return f.exercices.reduce((n, e) => n + e.series.reduce((x, s) => x + s.nombre * 1000, 0), 0)
   const t = [f.debut, ...f.exercices.flatMap((e) => e.series.map((s) => s.le)).sort((a, b) => a - b), f.fin]
   return t.slice(1).reduce((d, x, i) => d + Math.min(TROU_MAX, Math.max(0, x - t[i])), 0)
 }
@@ -240,7 +246,8 @@ function lireSeries(x: unknown): Serie[] | null {
   const r: Serie[] = []
   for (const s of x) {
     if (!s || !(s.poids === null || nombre(s.poids, 0, POIDS_MAX)) || !nombre(s.nombre, 0, 100_000) || !nombre(s.le, 1, 1e14)) return null
-    r.push({ poids: s.poids, nombre: s.nombre, le: s.le })
+    if (s.distance !== undefined && !nombre(s.distance, 1, 1_000_000)) return null
+    r.push({ poids: s.poids, nombre: s.nombre, le: s.le, ...(s.distance !== undefined && { distance: s.distance }) })
   }
   return r
 }
@@ -262,9 +269,13 @@ export function lireSeanceFaite(x: unknown): SeanceFaite | null {
 
 /* ---- Textes ---- */
 export const texteNombre = (x: number) => String(Math.round(x * 100) / 100).replace('.', ',')
+/** 45 s, 20 min, 4 min 30 */
+export const texteSecondes = (s: number) => (s < 120 ? `${texteNombre(s)}\u00a0s` : `${Math.floor(s / 60)}\u00a0min${Math.round(s % 60) ? `\u00a0${String(Math.round(s % 60)).padStart(2, '0')}` : ''}`)
+export const texteDistance = (m: number) => `${texteNombre(m / 1000)}\u00a0km`
 const U = { rep: '', s: '\u00a0s', m: '\u00a0m' }
 /** 60 kg × 10, 10, 8 — ou une entrée par poids s'il a changé. */
 export function texteSeries(series: Serie[], u: Exercice['unite']): string {
+  if (u === 's' && series.some((s) => s.nombre >= 120 || s.distance)) return series.map((s) => texteSecondes(s.nombre) + (s.distance ? `, ${texteDistance(s.distance)}` : '')).join(', ')
   const g: { poids: number | null; n: number[] }[] = []
   for (const s of series) {
     const d = g[g.length - 1]

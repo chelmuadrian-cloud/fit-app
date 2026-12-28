@@ -2,7 +2,7 @@ import { pasPoids, possible, VARIANTES, type Catalogue, type Exercice } from './
 import type { Profil } from './profil'
 import type { Ligne } from './programme'
 import { points, suivis, type Suivi } from './progres'
-import { texteNombre, type Ressenti, type SeanceFaite, type Serie } from './seance'
+import { estCardio, texteNombre, type Ressenti, type SeanceFaite, type Serie } from './seance'
 
 const JOUR = 86_400_000
 export const PERIODE_BILAN = 56 * JOUR
@@ -13,6 +13,8 @@ export type Conseil = { texte: string; poids: number | null; nombres: number[]; 
 type Fois = { le: number; series: Serie[]; ressenti: Ressenti | null }
 function foisPrecedentes(id: string, h: SeanceFaite[]): Fois[] {
   return h
+    // 20 minutes de vélo ne disent rien des 3 minutes d'une séance
+    .filter((f) => !estCardio(f))
     .map((f) => ({ le: f.debut, ressenti: f.ressenti, series: f.exercices.filter((e) => e.exercice === id).flatMap((e) => e.series) }))
     .filter((f) => f.series.length)
     .sort((a, b) => b.le - a.le)
@@ -86,10 +88,10 @@ export function bilanDu(h: SeanceFaite[], dernier: number | null, t: number): bo
 export type Avancee = { suivi: Suivi; mesure: 'poids' | 'nombre'; de: number; a: number }
 export function bilan(h: SeanceFaite[], dernier: number | null, t: number): { depuis: number; seances: number; parSemaine: number; avancees: Avancee[]; stables: number } {
   const depuis = dernier ?? Math.min(...h.map((f) => f.debut))
-  const periode = h.filter((f) => f.debut >= depuis)
+  const tout = h.filter((f) => f.debut >= depuis), periode = tout.filter((f) => !estCardio(f))
   const avancees: Avancee[] = []
   let stables = 0
-  for (const s of suivis(periode)) {
+  for (const s of suivis(tout)) {
     const mesure = s.charge && s.unite === 'rep' ? 'poids' : 'nombre'
     const p = points(s, mesure)
     if (p.length < 2) continue

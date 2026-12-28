@@ -6,11 +6,12 @@ import { bilan } from '../donnees/coach'
 import {
   avancement, corrigerSerie, dateCourte, enleverSerie, FORMULES, mesures, nomMesure, parDate, points, records, resumeSeance, suivis, texteDate, texteMesure, type Mesure, type Suivi,
 } from '../donnees/progres'
-import { texteNombre, texteSeries, type SeanceFaite } from '../donnees/seance'
+import { estCardio, texteNombre, texteSeries, type SeanceFaite } from '../donnees/seance'
+import { joursPrevus } from '../donnees/semaine'
 import { aller } from '../navigation'
 import { Graphique } from './Graphique'
 import { Fleche } from './Programme'
-import { Nombre, pasNombre, Ressentis, UNITES } from './Seance'
+import { MinutesEtKm, Nombre, pasNombre, Ressentis, UNITES } from './Seance'
 
 type Props = { d: Donnees; page: string[]; ecrire: (x: Ecriture, annulable?: { texte: string; refaire: Ecriture }) => void }
 const DROITE = 'M9 5l7 7-7 7', RETOUR = 'M15 5l-7 7 7 7'
@@ -69,7 +70,7 @@ function Retour() {
 function Bilan({ d, ecrire }: Props) {
   // figé à l'ouverture : répondre ne change pas les chiffres sous les yeux
   const [b] = useState(() => bilan(d.historique, d.bilan, Date.now()))
-  const prevu = d.profil?.jours
+  const prevu = d.profil && joursPrevus(d.programme, d.profil).jours
   const repondre = (ou: string) => {
     ecrire({ bilan: Date.now() })
     aller(ou)
@@ -118,7 +119,7 @@ function UneSeanceFaite({ d, f, ecrire }: Props & { f: SeanceFaite }) {
         <h2 id="ressenti">C’était comment ?</h2>
         <Ressentis f={f} changer={(x) => ecrire({ seances: [x] })} />
       </section>
-      <p>Touche une série pour la corriger.</p>
+      <p>{estCardio(f) ? 'Touche la durée pour la corriger.' : 'Touche une série pour la corriger.'}</p>
       {f.exercices.map((e, i) => (
         <section key={i} className="carte faites">
           <h2>{e.nom}</h2>
@@ -127,18 +128,20 @@ function UneSeanceFaite({ d, f, ecrire }: Props & { f: SeanceFaite }) {
             return (
               <div key={k}>
                 <button className="ligne-serie" aria-expanded={ouverte === cle} onClick={() => setOuverte(ouverte === cle ? null : cle)}>
-                  <span className="note">Série {k + 1}</span><b>{texteSeries([s], e.unite)}</b><Fleche d={ouverte === cle ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'} />
+                  <span className="note">{estCardio(f) ? 'Durée' : `Série ${k + 1}`}</span><b>{texteSeries([s], e.unite)}</b><Fleche d={ouverte === cle ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'} />
                 </button>
                 {ouverte === cle && (
                   <div className="corriger">
+                    {estCardio(f) ? <MinutesEtKm secondes={s.nombre} metres={s.distance} changer={(x) => ecrire({ seances: [corrigerSerie(f, i, k, x)] })} /> : <>
                     {(s.poids !== null || (cat.get(e.exercice)?.charge ?? true)) && <Nombre nom="Poids" unite="kg" valeur={s.poids} pas={pasPoids(cat.get(e.exercice))} max={1000} vide changer={(poids) => ecrire({ seances: [corrigerSerie(f, i, k, { poids })] })} />}
                     <Nombre nom="Nombre" unite={UNITES[e.unite]} valeur={s.nombre} pas={pasNombre(e.unite, s.nombre)} max={10_000} changer={(nombre) => nombre !== null && ecrire({ seances: [corrigerSerie(f, i, k, { nombre })] })} />
+                    </>}
                     <button className="secondaire" onClick={() => {
                       setOuverte(null)
                       const x = enleverSerie(f, i, k)
                       if (x) ecrire({ seances: [x] }, { texte: 'Série enlevée.', refaire: { seances: [f] } })
                       else supprimer('Séance supprimée.')
-                    }}>Enlever cette série</button>
+                    }}>{estCardio(f) ? 'Supprimer ce cardio' : 'Enlever cette série'}</button>
                   </div>
                 )}
               </div>

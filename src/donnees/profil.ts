@@ -20,7 +20,19 @@ export const MATERIEL = {
   traction: 'Barre de traction',
   elastiques: 'Élastiques',
   kettlebell: 'Kettlebell',
+  corde: 'Corde à sauter',
+  rameur: 'Rameur',
+  velo: 'Vélo',
+  elliptique: 'Vélo elliptique',
+  marche: 'Tapis de marche',
+  tapis: 'Tapis de course',
+  skierg: 'SkiErg',
+  escalier: 'Escalier',
+  presse: 'Presse à cuisses',
+  poulie: 'Station à poulie',
 } as const
+/** Les machines, affichées à part du petit matériel. */
+export const MACHINES: readonly (keyof typeof MATERIEL)[] = ['rameur', 'velo', 'elliptique', 'marche', 'tapis', 'skierg', 'escalier', 'presse', 'poulie']
 export const PERSONNAGES = { femme: 'Femme', homme: 'Homme' } as const
 export const JOURS = [2, 3, 4, 5, 6] as const
 export const DUREES = [30, 45, 60, 75] as const

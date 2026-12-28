@@ -19,7 +19,9 @@ export function Graphique({ p, m, s }: { p: Point[]; m: Mesure; s: Suivi }) {
   const [choisi, setChoisi] = useState<number | null>(null)
   const i = Math.min(choisi ?? p.length - 1, p.length - 1)
   const v = p.map((x) => x.valeur)
-  const g = graduations(Math.min(...v), Math.max(...v))
+  // une longue durée se lit en minutes
+  const u = s.unite === 's' && Math.max(...v) >= 120 ? 60 : 1
+  const g = graduations(Math.min(...v) / u, Math.max(...v) / u).map((n) => n * u)
   const t0 = p[0].le, t1 = p[p.length - 1].le
   const x = (t: number) => (t1 === t0 ? (G + L - D) / 2 : G + 8 + ((t - t0) / (t1 - t0)) * (L - G - D - 16))
   const y = (n: number) => HAUT + (1 - (n - g[0]) / (g[g.length - 1] - g[0])) * (H - HAUT - BAS)
@@ -37,7 +39,7 @@ export function Graphique({ p, m, s }: { p: Point[]; m: Mesure; s: Suivi }) {
         {g.map((n) => (
           <g key={n}>
             <line x1={G} x2={L - D} y1={y(n)} y2={y(n)} className="grille-fine" />
-            <text x={G - 8} y={y(n) + 4} textAnchor="end">{n.toLocaleString('fr-CH')}</text>
+            <text x={G - 8} y={y(n) + 4} textAnchor="end">{(n / u).toLocaleString('fr-CH')}{u > 1 && '\u00a0min'}</text>
           </g>
         ))}
         <text x={G} y={H - 6}>{dateCourte(t0)}</text>

@@ -110,9 +110,10 @@ export function Boutique({ d, ecrire }: { d: Donnees; ecrire: (x: Ecriture, annu
             <div><dt>Séance finie</dt><dd>{POINTS.seance}</dd></div>
             <div><dt>Série faite</dt><dd>{POINTS.serie}</dd></div>
             <div><dt>Record battu</dt><dd>{POINTS.record}</dd></div>
-            <div><dt>Semaine tenue<small>tous tes jours prévus</small></dt><dd>{POINTS.semaine}</dd></div>
+            <div><dt>Cardio fait<small>au moins 10 minutes</small></dt><dd>{POINTS.cardio}</dd></div>
+            <div><dt>Semaine tenue<small>tous tes jours de séance</small></dt><dd>{POINTS.semaine}</dd></div>
           </dl>
-          <p className="note">Une séance compte si elle dure au moins 15 minutes, avec la moitié des séries prévues. Une seule par jour.</p>
+          <p className="note">Une séance compte si elle dure au moins 15 minutes, avec la moitié des séries prévues. Une séance et un cardio comptent par jour.</p>
         </section>
         <a className="secondaire" href="#/salle">Retour à ma salle</a>
       </div>

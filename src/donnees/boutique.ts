@@ -1,13 +1,14 @@
 import type { SeanceFaite } from './seance'
-import { dureeSeance, nombreSeries } from './seance'
+import { dureeSeance, estCardio, nombreSeries } from './seance'
 
 /* ---- Les points : toujours recalculés depuis les séances, jamais enregistrés ---- */
-export const POINTS = { seance: 10, serie: 1, record: 10, semaine: 20 }
+export const POINTS = { seance: 10, serie: 1, record: 10, semaine: 20, cardio: 5 }
 export const DUREE_MIN = 15 * 60_000
+export const DUREE_CARDIO = 10 * 60_000
 /** Séances faites avant la version 0.8 : le nombre de jours prévus n'était pas noté. */
 const JOURS_PAR_DEFAUT = 3
 
-export type Gain = { seance: number; series: number; records: number; semaine: number; total: number; refus: '' | 'courte' | 'incomplete' | 'jour' }
+export type Gain = { seance: number; series: number; records: number; semaine: number; total: number; refus: '' | 'courte' | 'incomplete' | 'jour' | 'cardio' | 'cardios' }
 
 const jour = (t: number) => new Date(new Date(t).setHours(0, 0, 0, 0))
 const cleJour = (t: number) => jour(t).getTime()
@@ -18,13 +19,21 @@ const cleSemaine = (t: number) => {
   return d.getTime()
 }
 
-/** Ce que rapporte chaque séance. Une seule compte par jour : celle qui rapporte le plus. */
+/** Ce que rapporte chaque séance. Une seule compte par jour : celle qui rapporte le plus. Le cardio a ses propres points, plus petits, une fois par jour aussi. */
 export function gains(h: SeanceFaite[]): Map<string, Gain> {
   const r = new Map<string, Gain>()
   const meilleurs = new Map<string, number>()
   const parJour = new Map<number, SeanceFaite>()
   const ordre = [...h].sort((a, b) => a.debut - b.debut)
+  const cardios = new Map<number, SeanceFaite>()
+  const rien = { seance: 0, series: 0, records: 0, semaine: 0, total: 0 }
   for (const f of ordre) {
+    if (estCardio(f)) {
+      const refus = dureeSeance(f) < DUREE_CARDIO ? 'cardio' : cardios.has(cleJour(f.debut)) ? 'cardios' : ''
+      r.set(f.id, refus ? { ...rien, refus } : { ...rien, seance: POINTS.cardio, total: POINTS.cardio, refus })
+      if (!refus) cardios.set(cleJour(f.debut), f)
+      continue
+    }
     let records = 0
     const vus = new Map<string, number>()
     for (const e of f.exercices) {
@@ -53,7 +62,8 @@ export function gains(h: SeanceFaite[]): Map<string, Gain> {
     if (perdante !== f) parJour.set(cleJour(f.debut), f)
   }
   const semaines = new Map<number, { n: number; donne: boolean }>()
-  for (const f of [...parJour.values()].sort((a, b) => a.debut - b.debut)) {
+  // du cardio ne remplace pas une séance, sauf si la semaine n'est faite que de cardio
+  for (const f of [...parJour.values(), ...[...cardios.values()].filter((x) => x.prevu)].sort((a, b) => a.debut - b.debut)) {
     const c = cleSemaine(f.debut), s = semaines.get(c) ?? { n: 0, donne: false }
     s.n++
     if (!s.donne && s.n >= (f.prevu?.jours ?? JOURS_PAR_DEFAUT)) {
@@ -71,6 +81,8 @@ export const REFUS: Record<Exclude<Gain['refus'], ''>, string> = {
   courte: 'Pas de points : la séance a duré moins de 15 minutes.',
   incomplete: 'Pas de points : moins de la moitié des séries prévues.',
   jour: 'Pas de points : une seule séance compte par jour.',
+  cardio: 'Pas de points : le cardio compte à partir de 10 minutes.',
+  cardios: 'Pas de points : un seul cardio compte par jour.',
 }
 
 /* ---- Les étoiles : selon les points gagnés, même dépensés ---- */

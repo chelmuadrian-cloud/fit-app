@@ -28,6 +28,8 @@ export type Exercice = {
   avance?: boolean
   /** Proposé seulement quand rien de mieux n'est possible avec le matériel. */
   secours?: boolean
+  /** Se fait à la durée, seul, un jour de la semaine : du cardio. Jamais choisi par le programme proposé. */
+  cardio?: boolean
   /** Quantité propre à l'exercice (durée ou distance), quand les répétitions de l'objectif n'ont pas de sens. */
   fixe?: [number, number]
   consigne: string
@@ -35,7 +37,7 @@ export type Exercice = {
 }
 
 const CORPS: Mat[][] = [[]]
-type Suite = Partial<Pick<Exercice, 'unite' | 'charge' | 'avance' | 'fixe' | 'gros' | 'secours'>>
+type Suite = Partial<Pick<Exercice, 'unite' | 'charge' | 'avance' | 'fixe' | 'gros' | 'secours' | 'cardio'>>
 const GROS: Role[] = ['genoux', 'fente', 'hanches', 'pousse', 'pousse-haut', 'tire', 'tire-haut']
 const ex = (id: string, nom: string, role: Role, muscles: Muscle[], aide: Muscle[], maison: Mat[][] | null, consigne: string, x: Suite = {}): Exercice => ({
   id, nom, role, muscles, aide, maison, consigne, gros: GROS.includes(role), unite: 'rep', charge: maison !== CORPS, ...x,
@@ -47,7 +49,7 @@ const ex = (id: string, nom: string, role: Role, muscles: Muscle[], aide: Muscle
  */
 export const EXERCICES: Exercice[] = [
   ex('squat', 'Squat à la barre', 'genoux', ['cuisses', 'fessiers'], ['abdos'], [['barre']], 'Descends les hanches entre les talons, dos gainé. Pousse le sol pour remonter.', { avance: true }),
-  ex('presse', 'Presse à cuisses', 'genoux', ['cuisses', 'fessiers'], ['ischios'], null, 'Garde le bas du dos plaqué. Ne verrouille pas les genoux.'),
+  ex('presse', 'Presse à cuisses', 'genoux', ['cuisses', 'fessiers'], ['ischios'], [['presse']], 'Garde le bas du dos plaqué. Ne verrouille pas les genoux.'),
   ex('goblet', 'Goblet squat', 'genoux', ['cuisses', 'fessiers'], ['abdos'], [['halteres'], ['kettlebell']], 'Garde le poids contre la poitrine et les coudes à l’intérieur des genoux.'),
   ex('squat-halteres', 'Squat haltères', 'genoux', ['cuisses', 'fessiers'], ['ischios'], [['halteres']], 'Bras tendus le long du corps, dos droit, talons au sol.'),
   ex('squat-corps', 'Squat au poids du corps', 'genoux', ['cuisses', 'fessiers'], ['abdos'], CORPS, 'Tends les bras devant toi pour l’équilibre. Talons au sol.', { secours: true }),
@@ -68,30 +70,38 @@ export const EXERCICES: Exercice[] = [
   ex('militaire-elastique', 'Développé élastique', 'pousse-haut', ['epaules'], ['triceps'], [['elastiques']], 'Pieds sur l’élastique. Pousse au-dessus de la tête, ventre serré.', { charge: false, secours: true }),
   ex('pompes-pike', 'Pompes pike', 'pousse-haut', ['epaules'], ['triceps'], CORPS, 'Hanches hautes, descends le haut de la tête vers le sol.', { avance: true, secours: true }),
   ex('rowing-barre', 'Rowing barre', 'tire', ['dos'], ['biceps'], [['barre']], 'Buste penché et fixe. Tire les coudes vers les hanches.', { avance: true }),
-  ex('tirage-horizontal', 'Tirage horizontal', 'tire', ['dos'], ['biceps'], null, 'Poitrine haute. Ramène la poignée au nombril sans te balancer.'),
+  ex('tirage-horizontal', 'Tirage horizontal', 'tire', ['dos'], ['biceps'], [['poulie']], 'Poitrine haute. Ramène la poignée au nombril sans te balancer.'),
   ex('rowing-halteres', 'Rowing haltères', 'tire', ['dos'], ['biceps'], [['halteres'], ['kettlebell']], 'Dos plat. Tire les coudes en arrière et marque une pause.'),
   ex('rowing-elastique', 'Rowing élastique', 'tire', ['dos'], ['biceps'], [['elastiques']], 'Passe l’élastique derrière les pieds. Tire les coudes en arrière.', { charge: false, secours: true }),
   ex('superman', 'Superman', 'tire', ['dos'], ['fessiers'], CORPS, 'Décolle les bras et la poitrine sans à-coup. Regarde le sol.', { gros: false, secours: true }),
-  ex('tirage-vertical', 'Tirage vertical', 'tire-haut', ['dos'], ['biceps'], null, 'Tire la barre vers le haut de la poitrine, coudes vers le bas.'),
+  ex('tirage-vertical', 'Tirage vertical', 'tire-haut', ['dos'], ['biceps'], [['poulie']], 'Tire la barre vers le haut de la poitrine, coudes vers le bas.'),
   ex('tractions', 'Tractions', 'tire-haut', ['dos'], ['biceps', 'abdos'], [['traction']], 'Pars bras tendus et monte le menton au-dessus de la barre. Un élastique peut aider.', { avance: true, charge: false }),
   ex('elevations', 'Élévations latérales', 'epaules', ['epaules'], [], [['halteres']], 'Monte jusqu’à hauteur d’épaule, coudes souples, sans élan.'),
   ex('curl', 'Curl biceps', 'biceps', ['biceps'], [], [['halteres']], 'Coudes collés au corps. Descends lentement.'),
   ex('curl-elastique', 'Curl élastique', 'biceps', ['biceps'], [], [['elastiques']], 'Pieds sur l’élastique, coudes collés au corps.', { charge: false, secours: true }),
-  ex('triceps-poulie', 'Extension triceps', 'triceps', ['triceps'], [], null, 'Seuls les avant-bras bougent. Tends complètement en bas.'),
+  ex('triceps-poulie', 'Extension triceps', 'triceps', ['triceps'], [], [['poulie']], 'Seuls les avant-bras bougent. Tends complètement en bas.'),
   ex('dips-banc', 'Dips sur banc', 'triceps', ['triceps'], ['pectoraux', 'epaules'], CORPS, 'Mains sur un banc ou une chaise stable. Descends les coudes vers l’arrière.'),
   ex('gainage', 'Gainage', 'abdos', ['abdos'], [], CORPS, 'Coudes sous les épaules, bassin rentré. Respire.', { unite: 's', fixe: [30, 45] }),
   ex('releve-jambes', 'Relevé de jambes', 'abdos', ['abdos'], [], [['traction']], 'Monte les jambes sans te balancer. Plus facile genoux pliés.', { avance: true, charge: false }),
   ex('course', 'Course', 'cardio', [], ['cuisses', 'mollets'], CORPS, 'Foulée courte et relâchée. Garde une allure où tu peux finir la série.', { unite: 'm', fixe: [500, 500] }),
-  ex('velo', 'Vélo', 'cardio', [], ['cuisses'], null, 'Garde une cadence régulière et les épaules relâchées.', { unite: 's', fixe: [180, 300], charge: false }),
-  ex('corde', 'Corde à sauter', 'cardio', [], ['mollets'], null, 'Petits sauts, poignets souples, coudes près du corps.', { unite: 's', fixe: [45, 60], charge: false }),
-  ex('skierg', 'SkiErg', 'atelier', ['dos'], ['abdos', 'triceps'], null, 'Tire avec le buste et les abdos, puis finis avec les bras.', { unite: 'm', fixe: [250, 250], charge: false }),
+  ex('velo', 'Vélo', 'cardio', [], ['cuisses'], [['velo']], 'Garde une cadence régulière et les épaules relâchées.', { unite: 's', fixe: [180, 300], charge: false, cardio: true }),
+  ex('corde', 'Corde à sauter', 'cardio', [], ['mollets'], [['corde']], 'Petits sauts, poignets souples, coudes près du corps.', { unite: 's', fixe: [45, 60], charge: false, cardio: true }),
+  ex('skierg', 'SkiErg', 'atelier', ['dos'], ['abdos', 'triceps'], [['skierg']], 'Tire avec le buste et les abdos, puis finis avec les bras.', { unite: 'm', fixe: [250, 250], charge: false }),
   ex('sled-push', 'Sled push', 'atelier', ['cuisses', 'fessiers'], ['mollets'], null, 'Bras fermes, buste bas, petits pas continus.', { unite: 'm', fixe: [25, 25] }),
   ex('sled-pull', 'Sled pull', 'atelier', ['dos'], ['biceps', 'ischios'], null, 'Assieds-toi en arrière et tire avec tout le corps.', { unite: 'm', fixe: [25, 25] }),
   ex('burpee-saut', 'Burpee broad jump', 'atelier', ['cuisses', 'pectoraux'], ['epaules', 'abdos'], CORPS, 'Poitrine au sol, relève-toi, saute en avant à deux pieds.', { unite: 'm', fixe: [20, 20] }),
-  ex('rameur', 'Rameur', 'atelier', ['dos', 'cuisses'], ['biceps'], null, 'Pousse avec les jambes, puis ouvre le buste, puis tire les bras.', { unite: 'm', fixe: [250, 250], charge: false }),
+  ex('rameur', 'Rameur', 'atelier', ['dos', 'cuisses'], ['biceps'], [['rameur']], 'Pousse avec les jambes, puis ouvre le buste, puis tire les bras.', { unite: 'm', fixe: [250, 250], charge: false }),
   ex('farmers', 'Farmers carry', 'atelier', ['dos'], ['abdos', 'epaules'], [['kettlebell'], ['halteres']], 'Épaules basses, pas rapides et courts.', { unite: 'm', fixe: [50, 50] }),
   ex('fentes-sac', 'Fentes avec sandbag', 'atelier', ['cuisses', 'fessiers'], ['abdos'], null, 'Sac haut sur les épaules. Le genou touche le sol à chaque pas.', { unite: 'm', fixe: [25, 25] }),
   ex('wall-balls', 'Wall balls', 'atelier', ['cuisses', 'epaules'], ['fessiers'], null, 'Squat complet, puis lance dans l’élan de la remontée.', { fixe: [15, 20] }),
+  // cardio à la durée : des identifiants à part, pour ne pas mélanger des mètres et des minutes dans les courbes
+  ex('tapis-marche', 'Tapis de marche', 'cardio', [], ['cuisses', 'mollets'], [['marche'], ['tapis']], 'Regarde devant toi et laisse les bras se balancer.', { unite: 's', fixe: [600, 600], charge: false, cardio: true }),
+  ex('tapis-course', 'Tapis de course', 'cardio', [], ['cuisses', 'mollets'], [['tapis']], 'Foulée courte et relâchée. Tu dois pouvoir parler.', { unite: 's', fixe: [300, 300], charge: false, cardio: true }),
+  ex('elliptique', 'Vélo elliptique', 'cardio', [], ['cuisses', 'fessiers'], [['elliptique']], 'Pousse et tire avec les bras, talons posés sur les pédales.', { unite: 's', fixe: [300, 300], charge: false, cardio: true }),
+  ex('escalier', 'Escalier', 'cardio', [], ['cuisses', 'fessiers', 'mollets'], [['escalier']], 'Buste droit. Les mains gardent l’équilibre sans porter ton poids.', { unite: 's', fixe: [300, 300], charge: false, cardio: true }),
+  ex('rameur-duree', 'Rameur à la durée', 'atelier', ['dos', 'cuisses'], ['biceps'], [['rameur']], 'Pousse avec les jambes, puis ouvre le buste, puis tire les bras.', { unite: 's', fixe: [300, 300], charge: false, cardio: true }),
+  ex('skierg-duree', 'SkiErg à la durée', 'atelier', ['dos'], ['abdos', 'triceps'], [['skierg']], 'Tire avec le buste et les abdos, puis finis avec les bras.', { unite: 's', fixe: [300, 300], charge: false, cardio: true }),
+  ex('course-duree', 'Course à la durée', 'cardio', [], ['cuisses', 'mollets'], CORPS, 'Foulée courte et relâchée. Tu dois pouvoir parler.', { unite: 's', fixe: [600, 600], charge: false, cardio: true }),
 ]
 
 /** Un exercice ajouté par la personne. */

@@ -6,10 +6,11 @@ import { nouveaux, type ButAtteint } from '../donnees/trophees'
 import { conseiller } from '../donnees/coach'
 import { equivalents, nouvelleLigne, texteQuantite } from '../donnees/programme'
 import {
-  ajouterSerie, automatique, changerRepos, corriger, derniereFois, derniereNotee, dureeSeance, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, lancerChrono, lancerGuide, mettreEnPause, nombreSeries,
+  ajouterSerie, automatique, changerRepos, corriger, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, lancerChrono, lancerGuide, mettreEnPause, nombreSeries,
   pasFinie, passerExercice, passerRepos, poidsSuivant, PREPARATION, remplacer, repetitions, reposFini, reprendre, seriefinie, terminer, texteDuree, texteNombre, texteSeries, TEMPO, volume,
   type EnCours, type Preferences, type Ressenti, type SeanceFaite,
 } from '../donnees/seance'
+import { joursPrevus, nomCardio } from '../donnees/semaine'
 import { aller } from '../navigation'
 import { commenceParLEffort, mouvement, type Etat3D } from '../scene3d'
 import { Salle3D } from './Salle3D'
@@ -65,11 +66,22 @@ export function Nombre({ nom, unite, valeur, pas, max, vide, changer }: { nom: s
   )
 }
 
+/** La durée en minutes et la distance en kilomètres, pour un cardio. */
+export function MinutesEtKm({ secondes, metres, changer }: { secondes: number; metres?: number; changer: (x: { nombre: number } | { distance: number | undefined }) => void }) {
+  return (
+    <>
+      <Nombre nom="Durée" unite="minutes" valeur={Math.round(secondes / 6) / 10} pas={1} max={300} changer={(n) => n !== null && changer({ nombre: Math.max(1, Math.round(n * 60)) })} />
+      <Nombre nom="Distance" unite="km, si tu la connais" valeur={metres ? metres / 1000 : null} pas={0.5} max={500} vide changer={(n) => changer({ distance: n ? Math.max(1, Math.round(n * 1000)) : undefined })} />
+    </>
+  )
+}
+
 const choisirPoids = (x: EnCours) => x.lignes[x.i].charge && x.poids === null && x.lignes[x.i].faites.length === 0
 export const pasNombre = (u: Exercice['unite'], n: number) => (u === 'rep' ? 1 : u === 's' ? 5 : n >= 200 ? 50 : 5)
 
 export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
   const cat = catalogue(d.perso)
+  const cardio = estCardio(e)
   // tant que le poids de départ se choisit, rien ne part tout seul : il faut toucher « C'est parti »
   const attente = useRef<number | null>(null)
   if (e.phase === 'serie' && e.chrono === null && choisirPoids(e)) attente.current = e.i
@@ -118,7 +130,8 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
       const fin = finPrevue(x)
       // l'app a été quittée pendant une série guidée : elle ne compte pas toute seule
       // pendant la préparation, on la reprend simplement au début
-      if (x.chrono !== null && trou > 4000) return changer(m - trou < x.chrono ? lancerGuide(x, m) : interrompre(x, m))
+      // un cardio de 20 minutes continue quand le téléphone est en veille : c'est la machine qui commande
+      if (x.chrono !== null && trou > 4000 && !estCardio(x)) return changer(m - trou < x.chrono ? lancerGuide(x, m) : interrompre(x, m))
       // tout s'enchaîne, sauf la toute première fois : il faut d'abord choisir un poids
       if (x.chrono === null) {
         const salleEnCours = mouvement(z.exercice) && !sallePrete.current && m - arrivee.current < 20_000
@@ -147,12 +160,14 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
   useEffect(() => {
     // l'app a été fermée pendant une série guidée : à la réouverture, on ne la compte pas
     const x = actuel.current, m = Date.now()
-    if (!x.pause && x.phase === 'serie' && automatique(x) && x.chrono !== null) changer(m < x.chrono ? { ...x, chrono: null } : interrompre(x, m))
+    if (!x.pause && x.phase === 'serie' && automatique(x) && x.chrono !== null && !estCardio(x)) changer(m < x.chrono ? { ...x, chrono: null } : interrompre(x, m))
     return taire
   }, [changer])
 
   const finir = async () => {
-    const f = terminer(actuel.current, Date.now(), d.profil?.jours)
+    const prevus = d.profil && joursPrevus(d.programme, d.profil)
+    // un cardio ne compte pour la semaine que si elle n'est faite que de cardio
+    const f = terminer(actuel.current, Date.now(), prevus && (!cardio || prevus.cardioSeul) ? prevus.jours : undefined)
     try {
       await enregistrer(f ? { encours: null, seances: [f] } : { encours: null })
       aller(f ? `seance/fin/${f.id}` : 'programme')
@@ -160,7 +175,8 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
   }
 
   const toucher = (x: MouseEvent) => {
-    if ((x.target as Element).closest('button,input,label,a') || ecrivait.current) return
+    // en cardio, un toucher par mégarde ne doit pas arrêter 20 minutes d'effort
+    if (cardio || (x.target as Element).closest('button,input,label,a') || ecrivait.current) return
     agir()
   }
   const agir = () => {
@@ -195,9 +211,9 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
     return cadre('calme', (
       <div className="centre">
         <h1>En pause</h1>
-        <p className="intro">{e.nom}, {n === 0 ? 'aucune série faite' : `${n} série${n > 1 ? 's' : ''} faite${n > 1 ? 's' : ''}`}</p>
+        <p className="intro">{e.nom}, {cardio ? 'le temps est arrêté' : n === 0 ? 'aucune série faite' : `${n} série${n > 1 ? 's' : ''} faite${n > 1 ? 's' : ''}`}</p>
         <button className="principal" onClick={() => { setSur(false); changer(reprendre(e, Date.now())) }}>Reprendre</button>
-        {e.mode === 'guide' && e.phase !== 'bilan' && (
+        {e.mode === 'guide' && e.phase !== 'bilan' && !cardio && (
           <div className="outils">
             <button onClick={() => { setChoix(true); changer({ ...reprendre(e, Date.now()), chrono: null }) }}>Remplacer</button>
             <button onClick={() => changer(passerExercice({ ...e, pause: null }, d.historique, Date.now()))}>Passer</button>
@@ -205,7 +221,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
           </div>
         )}
         {n > 0 && <button className="secondaire" onClick={finir}>Terminer la séance</button>}
-        <button className="secondaire" onClick={() => aller('programme')}>Revenir plus tard</button>
+        <button className="secondaire" onClick={() => aller('salle')}>Revenir plus tard</button>
         {!sur ? <button className="lien" onClick={() => setSur(true)}>Supprimer cette séance</button> : (
           <section className="carte">
             <p>{n > 0 ? `Les ${n} séries notées seront perdues.` : 'Rien n’est noté dans cette séance.'}</p>
@@ -244,7 +260,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
 
   const haut = (
     <header>
-      <span>Exercice {e.i + 1} sur {e.lignes.length}</span>
+      <span>{cardio ? 'Cardio' : `Exercice ${e.i + 1} sur ${e.lignes.length}`}</span>
       <button onClick={() => changer(mettreEnPause(e, Date.now()))}>Pause</button>
     </header>
   )
@@ -252,6 +268,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
   const note = derniereNotee(e)
   const correction = note && (() => {
     const z = e.lignes[note.i]
+    if (cardio) return <section className="carte correction"><MinutesEtKm secondes={note.serie.nombre} metres={note.serie.distance} changer={(x) => changer(corriger(actuel.current, x))} /></section>
     return (
       <section className="carte correction">
         <p className="note">{z.nom}, série {note.k + 1}</p>
@@ -288,7 +305,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
       <>
         <div className="tableau">
           {haut}
-          <h1>{e.phase === 'repos' ? 'Repos' : l.nom}</h1>
+          <h1>{e.phase === 'repos' ? 'Repos' : cardio ? nomCardio(l.nom) : l.nom}</h1>
           <p className="geant" role="timer">{chiffre}</p>
           <p className="serie">{dessous}</p>
         </div>
@@ -299,7 +316,7 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
         <div className="commandes">
           {attend && <>{poids}<button className="principal" onClick={() => { attente.current = null; changer(lancerGuide(actuel.current, Date.now())) }}>C’est parti</button></>}
           {distance && poids}
-          {e.phase === 'serie' && !prep && <button className="invite" onClick={agir}>{distance ? 'Distance finie ? Touche l’écran' : 'Tu arrêtes ? Touche l’écran'}</button>}
+          {e.phase === 'serie' && !prep && <button className="invite" onClick={agir}>{cardio ? 'J’arrête ici' : distance ? 'Distance finie ? Touche l’écran' : 'Tu arrêtes ? Touche l’écran'}</button>}
           {e.phase === 'repos' && (
             <>
               {note && <Nombre nom="Nombre noté" unite={fait.unite === 'm' ? 'mètres faits' : `${UNITES[fait.unite]} faites`} valeur={note.serie.nombre} pas={pasNombre(fait.unite, note.serie.nombre)} max={10_000} changer={(n) => n !== null && changer(corriger(actuel.current, { nombre: n }))} />}
@@ -345,15 +362,15 @@ export function SeanceEnCours({ e, d, enregistrer, probleme }: Props) {
       <>
         <header><span>{e.nom}</span><button onClick={() => changer(mettreEnPause(e, Date.now()))}>Pause</button></header>
         <div className="contenu serre">
-          <h1>{note ? 'Tout est fait' : 'Rien n’est noté'}</h1>
+          <h1>{!note ? 'Rien n’est noté' : cardio ? 'Bien joué' : 'Tout est fait'}</h1>
           {correction}
           {passes.length > 0 && (
             <ul className="exercices" aria-label="Exercices passés">
               {passes.map(({ z, i }) => <li key={z.id}><button onClick={() => changer(faireQuandMeme(e, i, d.historique))}><b>{z.nom}</b><span className="note">Passé. Touche pour le faire</span></button></li>)}
             </ul>
           )}
-          <button className="principal" onClick={finir}>{note ? 'Terminer la séance' : 'Fermer sans enregistrer'}</button>
-          {note && <button className="secondaire" onClick={() => changer(ajouterSerie(e, d.historique))}>Ajouter une série</button>}
+          <button className="principal" onClick={finir}>{note ? cardio ? 'Enregistrer' : 'Terminer la séance' : 'Fermer sans enregistrer'}</button>
+          {note && !cardio && <button className="secondaire" onClick={() => changer(ajouterSerie(e, d.historique))}>Ajouter une série</button>}
         </div>
       </>
     ))
@@ -427,7 +444,7 @@ export function FinSeance({ f, historique, buts, enregistrer }: { f: SeanceFaite
   return (
     <main>
       <div className="contenu">
-        <h1>Séance terminée</h1>
+        <h1>{estCardio(f) ? 'Cardio terminé' : 'Séance terminée'}</h1>
         <p className="intro">{f.nom}</p>
         <section className="bloc">
           <h2 id="ressenti">C’était comment ?</h2>
@@ -443,23 +460,23 @@ export function FinSeance({ f, historique, buts, enregistrer }: { f: SeanceFaite
           <h2>{g.total ? `+${g.total} points` : 'Séance gardée'}</h2>
           {g.refus ? <p>{REFUS[g.refus]}</p> : (
             <dl>
-              <div><dt>Séance finie</dt><dd>{g.seance}</dd></div>
-              <div><dt>Séries</dt><dd>{g.series}</dd></div>
+              <div><dt>{estCardio(f) ? 'Cardio fait' : 'Séance finie'}</dt><dd>{g.seance}</dd></div>
+              {!estCardio(f) && <div><dt>Séries</dt><dd>{g.series}</dd></div>}
               {g.records > 0 && <div><dt>Records</dt><dd>{g.records}</dd></div>}
               {g.semaine > 0 && <div><dt>Semaine tenue</dt><dd>{g.semaine}</dd></div>}
             </dl>
           )}
         </section>
-        <section className="carte">
+        {!estCardio(f) && <section className="carte">
           <dl>
             <div><dt>Durée</dt><dd>{texteDuree(dureeSeance(f))}</dd></div>
             <div><dt>Séries</dt><dd>{nombreSeries(f)}</dd></div>
             {v > 0 && <div><dt>Volume</dt><dd>{Math.round(v).toLocaleString('fr-CH')} kg</dd></div>}
           </dl>
           {v > 0 && <p className="note">Volume = poids noté × répétitions, additionné sur toutes les séries.</p>}
-        </section>
+        </section>}
         <ul className="exercices">
-          {f.exercices.map((x, i) => <li key={i}><div className="fait"><b>{x.nom}</b><span className="note">{texteSeries(x.series, x.unite)}</span></div></li>)}
+          {f.exercices.map((x, i) => <li key={i}><div className="fait"><b>{estCardio(f) ? nomCardio(x.nom) : x.nom}</b><span className="note">{texteSeries(x.series, x.unite)}</span></div></li>)}
         </ul>
         <a className="principal" href="#/salle">Fermer</a>
       </div>

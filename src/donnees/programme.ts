@@ -1,12 +1,13 @@
 import { possible, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
 import type { Profil } from './profil'
+import { lirePlan, proposerJours, type Case } from './semaine'
 
 export type Ligne = { id: string; exercice: string; series: number; min: number; max: number; repos: number }
 export type Seance = { id: string; nom: string; exercices: Ligne[] }
-/** base : les réponses qui ont servi à le créer, pour signaler un profil modifié depuis. */
-export type Programme = { base: string; seances: Seance[] }
+/** base : les réponses qui ont servi à le créer, pour signaler un profil modifié depuis. plan : la semaine type, vide si rien n'est encore posé. */
+export type Programme = { base: string; seances: Seance[]; plan: Case[] }
 
-export const LIMITES = { series: 10, repos: 600, quantite: { rep: 100, s: 3600, m: 10_000 }, seances: 14, exercices: 30 } as const
+export const LIMITES = { series: 10, repos: 600, quantite: { rep: 100, s: 10_800, m: 10_000 }, seances: 14, exercices: 30 } as const
 
 let compteur = 0
 export const nouvelId = () => `${Date.now().toString(36)}${(compteur++).toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -77,8 +78,10 @@ export function modeles(p: Profil): string[] {
   }[p.jours]
 }
 
-export function creerProgramme(p: Profil, cat: Catalogue): Programme {
-  const dispo = [...cat.values()].filter((e) => !e.perso && possible(e, p))
+/** cardio : ce qui est déjà posé sur la semaine et doit rester. */
+export function creerProgramme(p: Profil, cat: Catalogue, t = Date.now(), cardio: Case[] = []): Programme {
+  // les exercices de cardio d'avant la version 0.12 (vélo, corde) restent possibles en salle, dans une séance Hyrox
+  const dispo = [...cat.values()].filter((e) => !e.perso && !(e.cardio && (e.fixe?.[0] ?? 0) >= 300) && possible(e, p))
   const vus = new Map<string, number>()
   const liste = modeles(p)
   const seances = liste.map((m, i): Seance => {
@@ -100,7 +103,7 @@ export function creerProgramme(p: Profil, cat: Catalogue): Programme {
     while (s.exercices.length > 2 && duree(s, cat) > p.duree * 60 * 1.1) s.exercices.pop()
     return s
   })
-  return { base: signature(p), seances }
+  return proposerJours({ base: signature(p), seances, plan: cardio.filter((c) => 'cardio' in c) }, t)
 }
 
 /** Muscles jamais travaillés dans la semaine, parmi ceux qu'on peut travailler avec le matériel. */
@@ -129,6 +132,7 @@ export const deplacer = <T,>(l: T[], de: number, vers: number): T[] => {
 export const changerSeance = (p: Programme, id: string, f: (s: Seance) => Seance): Programme => ({ ...p, seances: p.seances.map((s) => (s.id === id ? f(s) : s)) })
 export const changerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
   changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map((l) => (l.id === ligne ? { ...l, ...x } : l)) }))
+export const enleverSeance = (p: Programme, id: string): Programme => ({ ...p, seances: p.seances.filter((s) => s.id !== id), plan: p.plan.filter((c) => !('seance' in c && c.seance === id)) })
 export const enleverLigne = (p: Programme, seance: string, ligne: string): Programme =>
   changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.filter((l) => l.id !== ligne) }))
 
@@ -167,7 +171,8 @@ export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
     }
     seances.push({ id: s.id, nom: s.nom.slice(0, 40), exercices })
   }
-  return { base: p.base, seances }
+  const plan = lirePlan(p.plan, seances, cat)
+  return plan && { base: p.base, seances, plan }
 }
 
 /* ---- Textes ---- */

@@ -57,9 +57,10 @@ export const nouveaux = (f: SeanceFaite, h: SeanceFaite[], buts: ButAtteint[]) =
 
 /** Le but, s'il vient d'être atteint par une séance. Un but déjà dépassé quand on le choisit ne donne rien. */
 export function butGagne(b: But | null, avant: SeanceFaite[], apres: SeanceFaite[], deja: ButAtteint[]): ButAtteint | null {
-  if (!b || deja.some((x) => x.quoi === b.quoi && x.valeur === b.valeur) || avancement(b, avant).atteint >= b.valeur) return null
-  const f = comptees(apres).find((x) => avancement(b, [x]).atteint >= b.valeur)
-  return f ? { ...b, le: f.debut } : null
+  if (!b || b.quoi === 'poids' || deja.some((x) => x.quoi === b.quoi && x.valeur === b.valeur) || avancement(b, avant).atteint >= b.valeur) return null
+  const cardio = /-(min|km)$/.test(b.quoi)
+  const f = (cardio ? [...apres].filter(estCardio).sort((x, y) => x.debut - y.debut) : comptees(apres)).find((x) => avancement(b, [x]).atteint >= b.valeur)
+  return f ? { quoi: b.quoi, valeur: b.valeur, le: f.debut } : null
 }
 
 export const reunirButs = (a: ButAtteint[], b: ButAtteint[]) => [...a, ...b.filter((x) => !a.some((y) => y.quoi === x.quoi && y.valeur === x.valeur))].sort((x, y) => x.le - y.le)

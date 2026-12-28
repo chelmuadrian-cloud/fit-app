@@ -36,6 +36,10 @@ export const MACHINES: readonly (keyof typeof MATERIEL)[] = ['rameur', 'velo', '
 export const PERSONNAGES = { femme: 'Femme', homme: 'Homme' } as const
 export const JOURS = [2, 3, 4, 5, 6] as const
 export const DUREES = [30, 45, 60, 75] as const
+/** Un cardio se vise en minutes ou en kilomètres. */
+const cardio = <T extends string>(id: T, nom: string) =>
+  ({ [`${id}-min`]: { nom, unite: 'minutes', max: 300 }, [`${id}-km`]: { nom, unite: 'km', max: 500 } }) as Record<`${T}-min`, { nom: string; unite: 'minutes'; max: 300 }> & Record<`${T}-km`, { nom: string; unite: 'km'; max: 500 }>
+/** Les objectifs possibles. Les clés ne changent jamais : elles sont dans les trophées gagnés. */
 export const BUTS = {
   tractions: { nom: 'Tractions', unite: 'répétitions', max: 100 },
   pompes: { nom: 'Pompes', unite: 'répétitions', max: 300 },
@@ -43,9 +47,17 @@ export const BUTS = {
   squat: { nom: 'Squat', unite: 'kg', max: 500 },
   developpe: { nom: 'Développé couché', unite: 'kg', max: 400 },
   souleve: { nom: 'Soulevé de terre', unite: 'kg', max: 500 },
+  halteres: { nom: 'Développé avec haltères', unite: 'kg', max: 120 },
+  poids: { nom: 'Poids du corps', unite: 'kg', max: 300 },
+  ...cardio('rameur-duree', 'Rameur'), ...cardio('velo', 'Vélo'), ...cardio('elliptique', 'Vélo elliptique'), ...cardio('tapis-marche', 'Tapis de marche'),
+  ...cardio('tapis-course', 'Tapis de course'), ...cardio('escalier', 'Escalier'), ...cardio('skierg-duree', 'SkiErg'), ...cardio('course-duree', 'Course'),
 } as const
 
 export type But = { quoi: keyof typeof BUTS; valeur: number }
+/** depart : où en était la personne en le choisissant, 0 si on ne sait pas. */
+export type Cible = But & { depart: number }
+/** Au-delà de trois objectifs à la fois, on n'en suit aucun. */
+export const CIBLES_MAX = 3
 export type Profil = {
   objectif: keyof typeof OBJECTIFS
   niveau: keyof typeof NIVEAUX
@@ -55,7 +67,7 @@ export type Profil = {
   jours: (typeof JOURS)[number]
   duree: (typeof DUREES)[number]
   personnage: keyof typeof PERSONNAGES
-  but: But | null
+  cibles: Cible[]
 }
 export type Brouillon = Partial<Profil>
 
@@ -75,18 +87,21 @@ export function lireProfil(x: unknown): Profil | null {
   if (!parmi(JOURS, p.jours) || !parmi(DUREES, p.duree) || !Array.isArray(p.materiel)) return null
   const materiel = p.materiel
   if (!materiel.every((m) => cle(MATERIEL, m))) return null
-  let but: But | null = null
-  if (p.but != null) {
-    const b = p.but as Record<string, unknown>
-    but = lireBut(b.quoi, b.valeur)
-    if (!but) return null
+  // avant la version 0.13 : un seul but, sans point de départ
+  const l = p.cibles ?? (p.but == null ? [] : [{ ...(p.but as object), depart: 0 }])
+  if (!Array.isArray(l) || l.length > CIBLES_MAX) return null
+  const cibles: Cible[] = []
+  for (const c of l) {
+    const b = c && lireBut(c.quoi, c.valeur)
+    if (!b || !Number.isFinite(c.depart) || c.depart < 0 || cibles.some((x) => x.quoi === b.quoi)) return null
+    cibles.push({ ...b, depart: c.depart })
   }
   return {
-    objectif: p.objectif, niveau: p.niveau, lieu: p.lieu, jours: p.jours, duree: p.duree, personnage: p.personnage, but,
+    objectif: p.objectif, niveau: p.niveau, lieu: p.lieu, jours: p.jours, duree: p.duree, personnage: p.personnage, cibles,
     materiel: (Object.keys(MATERIEL) as Profil['materiel']).filter((m) => materiel.includes(m)),
   }
 }
 
 export const texteMateriel = (p: Pick<Profil, 'materiel'>) =>
   p.materiel.length ? p.materiel.map((m) => MATERIEL[m]).join(', ') : 'Sans matériel'
-export const texteBut = (b: But | null) => (b ? `${BUTS[b.quoi].nom} : ${String(b.valeur).replace('.', ',')} ${BUTS[b.quoi].unite}` : 'Aucun')
+export const texteBut = (b: But) => `${BUTS[b.quoi].nom} : ${String(b.valeur).replace('.', ',')} ${BUTS[b.quoi].unite}`

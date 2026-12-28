@@ -26,6 +26,8 @@ export function lireAdresse(hash: string): Lieu {
   if (p) return { ecran: 'programme', page: p[1].split('/') }
   if (hash === '#/progres/bilan') return { ecran: 'progres', page: ['bilan'] }
   if (hash === '#/moi/effacer') return { ecran: 'moi', page: ['effacer'] }
+  const o = /^#\/moi\/objectif(?:\/([0-2]))?$/.exec(hash)
+  if (o) return { ecran: 'moi', page: o[1] ? ['objectif', o[1]] : ['objectif'] }
   if (hash === '#/salle/boutique' || hash === '#/salle/trophees') return { ecran: 'salle', page: [hash.slice(8)] }
   const g = /^#\/progres\/((?:seance|exercice)\/[a-z0-9-]+)$/.exec(hash)
   if (g) return { ecran: 'progres', page: g[1].split('/') }

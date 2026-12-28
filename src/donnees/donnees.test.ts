@@ -10,14 +10,14 @@ import { creerSauvegarde, lireSauvegarde, nomFichier } from './sauvegarde'
 
 const profil: Profil = {
   objectif: 'muscle', niveau: 'debutant', lieu: 'maison', materiel: ['halteres', 'banc'], jours: 3, duree: 45,
-  personnage: 'femme', but: { quoi: 'tractions', valeur: 10 },
+  personnage: 'femme', cibles: [{ quoi: 'tractions', valeur: 10, depart: 4 }],
 }
 const perso: Perso[] = [{ id: 'perso-a1', nom: 'Mon exercice', muscle: 'dos', materiel: 'corps', unite: 'rep' }]
 const programme = creerProgramme(profil, catalogue(perso))
 programme.seances[0].exercices[0].exercice = 'perso-a1'
 const ouverte = commencer(programme.seances[0], catalogue(perso), [], 'ouverte', 1000)
 const faite = (id: string, debut: number) => terminer(seriefinie(commencer(programme.seances[0], catalogue(perso), [], id, debut), [], debut + 1000), debut + 2000)!
-const complet: Donnees = { profil, programme, perso, encours: ouverte, historique: [faite('a', 1000)], preferences: { mode: 'guide', tempo: 2.5 }, bilan: 5000,
+const complet: Donnees = { profil, programme, autres: [creerProgramme(profil, catalogue(perso))], pesees: [{ le: 3000, kg: 80 }], perso, encours: ouverte, historique: [faite('a', 1000)], preferences: { mode: 'guide', tempo: 2.5 }, bilan: 5000,
   boutique: { achats: [{ id: 'gourde', prix: 20, le: 9000 }], haut: 'haut-noir', bas: 'bas-noir' }, buts: [{ quoi: 'tractions', valeur: 10, le: 7000 }], photo: { cle: 'x', image: 'data:image/jpeg;base64,AA' }, sauts: ['a|1'] }
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
@@ -35,8 +35,8 @@ const ecrireBrut = async (cle: string, valeur: unknown) => {
 describe('profil', () => {
   it('accepte un profil complet et refuse une réponse inconnue ou manquante', () => {
     expect(lireProfil(profil)).toEqual(profil)
-    expect(lireProfil({ ...profil, but: null })?.but).toBeNull()
-    for (const faux of [null, 'x', {}, { ...profil, objectif: 'toString' }, { ...profil, jours: 7 }, { ...profil, materiel: ['fusee'] }, { ...profil, but: { quoi: 'squat', valeur: -1 } }]) {
+    expect(lireProfil({ ...profil, cibles: [] })?.cibles).toEqual([])
+    for (const faux of [null, 'x', {}, { ...profil, objectif: 'toString' }, { ...profil, jours: 7 }, { ...profil, materiel: ['fusee'] }, { ...profil, cibles: [{ quoi: 'squat', valeur: -1, depart: 0 }] }]) {
       expect(lireProfil(faux)).toBeNull()
     }
   })

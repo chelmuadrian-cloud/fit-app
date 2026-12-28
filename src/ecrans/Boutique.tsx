@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { acheter, decor, ETOILES, etoiles, HABITS, OBJETS, POINTS, porter, possede, solde, totalGagne, type Article, type Boutique as Achats, type Habit } from '../donnees/boutique'
 import { ouvrirScene } from '../scene3d'
@@ -20,6 +20,14 @@ export function Etoiles({ total }: { total: number }) {
 
 /** L'image livrée avec l'app : sans profil la salle seule, sinon le personnage choisi, en tenue noire. */
 export const imageDepart = (d: Donnees) => `${BASE}salle-${d.profil ? d.profil.personnage : 'vide'}.webp`
+
+const TOURNE = 'fit-app-tourne'
+const dejaTourne = () => { try { return localStorage.getItem(TOURNE) === '1' } catch { return false } }
+const noterTourne = () => { try { localStorage.setItem(TOURNE, '1') } catch { /* sans importance */ } }
+const cadrage = (i: HTMLImageElement | null): [number, number] => {
+  const [x, y] = (i ? getComputedStyle(i).objectPosition : '45% 20%').split(' ').map((v) => parseFloat(v) / 100)
+  return [x || 0, y || 0]
+}
 
 /** La salle en image. La 3D ne travaille qu'après un achat ; l'image est ensuite gardée sur le téléphone. */
 export function VueSalle({ d, ecrire, titre }: { d: Donnees; ecrire: (x: Ecriture) => void; titre: string }) {
@@ -44,9 +52,46 @@ export function VueSalle({ d, ecrire, titre }: { d: Donnees; ecrire: (x: Ecritur
     return () => { parti = true }
   }, [cle, aJour, echec])
   const image = vide || !d.photo ? imageDepart(d) : d.photo.image
+
+  // l'image s'affiche tout de suite ; la 3D la remplace dès qu'elle est prête, au même cadrage
+  const hote = useRef<HTMLDivElement>(null), img = useRef<HTMLImageElement>(null)
+  const tenue = useRef({ perso, ...x } as const)
+  tenue.current = { perso, ...x }
+  const salle = useRef<{ rafraichir: () => void } | null>(null)
+  const [vivante, setVivante] = useState(false)
+  const [aide, setAide] = useState(() => !dejaTourne())
+  const profil = !!d.profil
+  useEffect(() => {
+    if (!profil) return
+    let parti = false, fermer = () => {}
+    const t = setTimeout(() => {
+      ouvrirScene().then(async (s) => {
+        await s.textures()
+        if (parti || !hote.current) return
+        const cadre = Object.assign(hote.current, { cadrage: () => cadrage(img.current) })
+        const v = s.tourner(cadre, () => tenue.current, () => { setAide(false); noterTourne() })
+        fermer = v.arreter
+        salle.current = v
+        setVivante(true)
+        // l'autre personnage charge ses propres images de peau et de cheveux
+        await s.textures()
+        if (!parti) v.rafraichir()
+      }).catch((e) => console.warn('fit-app : la salle reste en image', e))
+    }, 400)
+    return () => {
+      parti = true
+      clearTimeout(t)
+      fermer()
+      salle.current = null
+    }
+  }, [profil])
+  useEffect(() => { salle.current?.rafraichir() }, [cle])
   return (
     <div className="salle">
-      <img src={image} alt={vide ? d.profil ? 'Ta salle, encore vide, avec ton personnage' : 'Une salle vide' : `Ta salle avec : ${[...OBJETS.filter((o) => possede(d.boutique, o.id)).map((o) => o.nom.toLowerCase()), 'ton personnage'].join(', ')}`} />
+      <div ref={hote} className={`tourne ${vivante ? 'vivante' : ''}`} {...(vivante && { role: 'group', tabIndex: 0, 'aria-label': 'Ta salle en 3D. Flèches gauche et droite pour tourner.' })}>
+      <img ref={img} draggable={false} src={image} alt={vide ? d.profil ? 'Ta salle, encore vide, avec ton personnage' : 'Une salle vide' : `Ta salle avec : ${[...OBJETS.filter((o) => possede(d.boutique, o.id)).map((o) => o.nom.toLowerCase()), 'ton personnage'].join(', ')}`} />
+      </div>
+      {vivante && aide && <p className="glisse" aria-hidden="true">Glisse pour tourner</p>}
       <h1>{titre}</h1>
       {!aJour && <p role="status">{echec === cle ? 'L’image n’a pas pu être refaite. Tes achats sont bien gardés.' : 'Installation…'}</p>}
     </div>

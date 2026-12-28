@@ -7,7 +7,7 @@ import type { Ressenti, SeanceFaite } from './seance'
 
 const J = 86_400_000, T = 200 * J
 const cat = catalogue()
-const profil: Profil = { objectif: 'muscle', niveau: 'moyen', lieu: 'maison', materiel: [], jours: 3, duree: 45, personnage: 'homme', but: null }
+const profil: Profil = { objectif: 'muscle', niveau: 'moyen', lieu: 'maison', materiel: [], jours: 3, duree: 45, personnage: 'homme', cibles: [] }
 const l = { series: 3, min: 8, max: 12 }
 const normal = (x?: string) => x?.replaceAll('\u00a0', ' ')
 const f = (jours: number, exercice: string, poids: number | null, nombres: number[], ressenti: Ressenti | null = null): SeanceFaite => ({

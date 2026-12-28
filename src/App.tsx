@@ -4,12 +4,14 @@ import { bilanDu, conseiller } from './donnees/coach'
 import { catalogue } from './donnees/exercices'
 import { lireProfil, type Brouillon } from './donnees/profil'
 import { butGagne, reunirButs } from './donnees/trophees'
-import { minutes, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
+import { debuter, dupliquer, minutes, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
 import { CARDIO, commencer, prochaine } from './donnees/seance'
 import { cleSaut, journee, JOURS_SEMAINE, lundi, nomCase, seanceCardio, type Case } from './donnees/semaine'
 import { Bourse, Boutique, VueSalle } from './ecrans/Boutique'
 import { installee, Installer } from './ecrans/Installer'
 import { Effacer, Moi } from './ecrans/Moi'
+import { UnObjectif } from './ecrans/Objectifs'
+import { Plan } from './ecrans/Plan'
 import { Programme } from './ecrans/Programme'
 import { Progres } from './ecrans/Progres'
 import { Trophees } from './ecrans/Trophees'
@@ -17,7 +19,7 @@ import { complete, Question } from './ecrans/Questions'
 import { ChoixMode, FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { useHorsLigne } from './hors-ligne/enregistrer'
 import { reveillerSon } from './sons'
-import { aller, ECRANS, lireAdresse, NOMBRE_QUESTIONS, type Ecran } from './navigation'
+import { aller, remplacerPar, ECRANS, lireAdresse, NOMBRE_QUESTIONS, type Ecran } from './navigation'
 
 const TRAITS: Record<Ecran, string> = {
   salle: 'M2 12h2M20 12h2M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10',
@@ -53,8 +55,9 @@ export function App() {
     const a = actuelles.current
     // une séance finie ou corrigée peut atteindre le but précis (pas une restauration, qui amène ses propres trophées)
     if (a && x.seances && !x.buts) {
-      const b = butGagne(a.profil?.but ?? null, a.historique, appliquer(a, x).historique, a.buts)
-      if (b) x = { ...x, buts: reunirButs(a.buts, [b]) }
+      const apres = appliquer(a, x).historique
+      const l = (a.profil?.cibles ?? []).flatMap((c) => butGagne(c, a.historique, apres, a.buts) ?? [])
+      if (l.length) x = { ...x, buts: reunirButs(a.buts, l) }
     }
     // l'écran change tout de suite ; si l'écriture échoue, on le dit et on relit ce qui est vraiment gardé
     setD((a) => a && appliquer(a, x))
@@ -79,9 +82,27 @@ export function App() {
   if (probleme && !d) return <main className="contenu"><h1>fit-app</h1><p role="alert" className="erreur">{probleme}</p></main>
   if (!d) return null
   const profil = d.profil
-  const changerProgramme = (programme: Prog, texte?: string) => {
-    setAnnulable(texte && d.programme ? { texte, refaire: { programme: d.programme } } : null)
-    enregistrer({ programme }).catch(() => {})
+  // les programmes : celui qu'on suit et ceux de côté changent ensemble, et s'annulent ensemble
+  const poser = (x: Pick<Ecriture, 'programme' | 'autres'>, texte?: string) => {
+    setAnnulable(texte ? { texte, refaire: { programme: d.programme, autres: d.autres } } : null)
+    enregistrer(x).catch(() => {})
+  }
+  const changerProgramme = (p: Prog, texte?: string) =>
+    poser(d.programme?.id === p.id ? { programme: p } : { autres: d.autres.map((x) => (x.id === p.id ? p : x)) }, texte)
+  const ajouterProgramme = (p: Prog, texte?: string) => {
+    // le premier est utilisé tout de suite ; les suivants attendent qu'on le demande
+    poser(d.programme || d.autres.length ? { autres: [...d.autres, p] } : { programme: p }, texte)
+    remplacerPar(`programme/${p.id}`)
+  }
+  const utiliser = (id: string, oui: boolean) => {
+    const p = [...(d.programme ? [d.programme] : []), ...d.autres].find((x) => x.id === id)
+    if (!p) return
+    const autres = [...(d.programme && d.programme.id !== id ? [d.programme] : []), ...d.autres.filter((x) => x.id !== id)]
+    poser(oui ? { programme: debuter(p, Date.now()), autres } : { programme: null, autres: [p, ...autres] })
+  }
+  const supprimerProgramme = (p: Prog) => {
+    poser(d.programme?.id === p.id ? { programme: null } : { autres: d.autres.filter((x) => x.id !== p.id) }, `« ${p.nom} » supprimé.`)
+    aller('programme')
   }
 
   const demarrer = (s: Seance) => {
@@ -116,7 +137,7 @@ export function App() {
           surSuite={async (b) => {
             brouillon.current = b
             if (n < NOMBRE_QUESTIONS) return aller(`questions/${n + 1}`)
-            const p = lireProfil({ but: null, ...b })
+            const p = lireProfil({ cibles: [], ...b })
             if (p) await enregistrer({ profil: p }).then(() => aller('programme'), () => {})
           }}
         />
@@ -167,15 +188,16 @@ export function App() {
       )}
       <main ref={page}>
         {probleme && <p role="alert" className="erreur bandeau">{probleme}</p>}
-        {ecran === 'salle' && ('page' in lieu && lieu.page?.[0] === 'trophees' ? <Trophees d={d} /> : 'page' in lieu && lieu.page && profil ? <Boutique d={d} ecrire={ecrire} /> : <Salle d={d} depart={depart} ecrire={ecrire} />)}
+        {ecran === 'salle' && ('page' in lieu && lieu.page?.[0] === 'trophees' ? <Trophees d={d} /> : 'page' in lieu && lieu.page && profil ? <Boutique d={d} ecrire={ecrire} /> : <Salle d={d} ecrire={ecrire} />)}
         {ecran === 'programme' && (
-          <Programme d={d} page={('page' in lieu && lieu.page) || []} changer={changerProgramme} changerPerso={(perso) => enregistrer({ perso })} demarrer={demarrer} mode={mode} />
+          <Programme d={d} page={('page' in lieu && lieu.page) || []} changer={changerProgramme} ajouter={ajouterProgramme} utiliser={utiliser} dupliquer={(p) => ajouterProgramme(dupliquer(p, `${p.nom.slice(0, 32)} (copie)`, Date.now()), 'Programme copié.')} supprimer={supprimerProgramme} enregistre={!probleme} depart={depart} changerPerso={(perso) => enregistrer({ perso })} demarrer={demarrer} mode={mode} />
         )}
         {ecran === 'progres' && (
           <Progres d={d} page={('page' in lieu && lieu.page) || []} ecrire={ecrire} />
         )}
-        {ecran === 'moi' && 'page' in lieu && lieu.page && <Effacer d={d} effacer={effacer} />}
-        {ecran === 'moi' && !('page' in lieu && lieu.page) && <Moi d={d} pret={pret} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} />}
+        {ecran === 'moi' && 'page' in lieu && lieu.page?.[0] === 'effacer' && <Effacer d={d} effacer={effacer} />}
+        {ecran === 'moi' && 'page' in lieu && lieu.page?.[0] === 'objectif' && profil && <UnObjectif key={lieu.page[1]} d={d} n={lieu.page[1] === undefined ? undefined : Number(lieu.page[1])} enregistrer={enregistrer} />}
+        {ecran === 'moi' && !('page' in lieu && lieu.page) && <Moi d={d} pret={pret} ecrire={ecrire} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} />}
       </main>
       {annulable && (
         <div className="annuler" role="status">
@@ -209,8 +231,9 @@ function Depart({ d, demarrer, mode, ecrire }: { d: Donnees; demarrer: (s: Seanc
     )
   }
   const p = d.programme
-  if (!p || (!p.plan.length && !p.seances.some((s) => s.exercices.length))) {
-    return <section className="depart"><p className="note">Aucune séance pour l’instant.</p><a className="principal" href="#/programme">Créer mon programme</a></section>
+  if (!p) return <p className="note">Aucun programme utilisé. Ouvre celui que tu veux suivre.</p>
+  if (!p.plan.length && !p.seances.some((s) => s.exercices.length)) {
+    return <section className="depart"><p className="note">« {p.nom} » est encore vide.</p><a className="principal" href={`#/programme/${p.id}`}>Le compléter</a></section>
   }
   const cat = catalogue(d.perso), t = Date.now()
   const bilan = bilanDu(d.historique, d.bilan, t) && <a className="carte rappel" href="#/progres/bilan"><b>Deux mois ont passé</b><span>Regarde ton bilan et choisis la suite.</span></a>
@@ -223,7 +246,7 @@ function Depart({ d, demarrer, mode, ecrire }: { d: Donnees; demarrer: (s: Seanc
         <p className="note">Prochaine séance : {s.nom}, environ {minutes(s, cat)} min</p>
         {mode}
         <button className="principal" onClick={() => demarrer(s)}>Commencer</button>
-        <a className="secondaire" href="#/programme">Choisir mes jours</a>
+        <a className="secondaire" href={`#/programme/${p.id}`}>Choisir mes jours</a>
       </section>
     )
   }
@@ -256,23 +279,20 @@ function Depart({ d, demarrer, mode, ecrire }: { d: Donnees; demarrer: (s: Seanc
           <button className="principal" onClick={() => demarrer(enSeance(c))}>Commencer</button>
         </>
       ) : (
-        <>
           <p>{j.dejaFait ? 'C’est fait pour aujourd’hui.' : 'Jour de repos.'}{j.prochaine && ` Ensuite, ${JOURS_SEMAINE[j.prochaine.jour]} : ${nomCase(j.prochaine, p, cat)}.`}</p>
-          {!m && <a className="secondaire" href="#/programme">Voir ma semaine</a>}
-        </>
       )}
     </section>
   )
 }
 
-function Salle({ d, depart, ecrire }: { d: Donnees; depart: ReactNode; ecrire: (x: Ecriture) => void }) {
+function Salle({ d, ecrire }: { d: Donnees; ecrire: (x: Ecriture) => void }) {
   // avec un profil, tout tient sur un écran : l'image prend la place qui reste
   return (
     <div className={d.profil ? 'une-page' : ''}>
       <VueSalle d={d} ecrire={ecrire} titre="Ma salle" />
       <div className="contenu">
         {!d.profil && <p className="intro">Ta salle est vide. Elle se remplira avec tes séances.</p>}
-        {d.profil && depart}
+        {d.profil && <Plan d={d} />}
         {d.profil && <><Bourse d={d} /><div className="deux"><a className="secondaire" href="#/salle/boutique">Boutique</a><a className="secondaire" href="#/salle/trophees">Trophées</a></div></>}
         {!d.profil && !installee() && <Installer />}
         {!d.profil && <a className="principal" href="#/questions/1">Commencer</a>}

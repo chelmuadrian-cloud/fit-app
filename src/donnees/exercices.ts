@@ -129,6 +129,12 @@ export function lirePerso(x: unknown): Perso | null {
   return { id: p.id, nom, muscle: p.muscle as Muscle, materiel: p.materiel as Perso['materiel'], unite: p.unite }
 }
 
+/** Peut se faire avec un poids dans chaque main : la personne dit si elle en a un ou deux. Pas pour une barre, ni pour un atelier Hyrox, qui a sa propre règle. */
+export function unOuDeux(e: Pick<Exercice, 'charge' | 'maison' | 'perso' | 'role'>): boolean {
+  const avec = (m: Mat) => !!e.maison?.some((l) => l.includes(m))
+  return e.charge && e.role !== 'atelier' && (avec('halteres') || avec('kettlebell') || (!!e.perso && !avec('barre')))
+}
+
 export type Catalogue = Map<string, Exercice>
 export const catalogue = (perso: Perso[] = []): Catalogue => new Map([...EXERCICES, ...perso.map(depuisPerso)].map((e) => [e.id, e]))
 

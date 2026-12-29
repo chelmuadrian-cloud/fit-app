@@ -6,14 +6,16 @@ import { lirePlan, proposerJours, type Case } from './semaine'
 /**
  * kg : la charge officielle d'un atelier Hyrox. Proposée la première fois, puis c'est le dernier poids noté qui compte.
  * poids : celui que la personne a choisi, et quand. Il l'emporte tant que l'exercice n'a pas été refait depuis.
+ * deux : le poids est noté pour un haltère, et on en prend deux (2 × 15 kg).
+ * groupe : les lignes voisines qui ont le même forment un superset, voir regrouper().
  */
-export type Ligne = { id: string; exercice: string; series: number; min: number; max: number; repos: number; kg?: number; poids?: { kg: number; le: number } }
+export type Ligne = { id: string; exercice: string; series: number; min: number; max: number; repos: number; kg?: number; poids?: { kg: number; le: number }; deux?: true; groupe?: string }
 export type Seance = { id: string; nom: string; exercices: Ligne[] }
 /** base : les réponses qui ont servi à le créer, pour signaler un profil modifié depuis. plan : la semaine type, vide si rien n'est encore posé. hyrox : pour un programme qui prépare une course. */
 export type Programme = { id: string; nom: string; base: string; seances: Seance[]; plan: Case[]; hyrox?: Hyrox }
 
 export const NOM_PROGRAMME = 'Mon programme'
-export const LIMITES = { programmes: 10, series: 10, repos: 600, quantite: { rep: 100, s: 10_800, m: 10_000 }, seances: 14, exercices: 30 } as const
+export const LIMITES = { programmes: 10, series: 10, repos: 600, quantite: { rep: 100, s: 10_800, m: 10_000 }, seances: 14, exercices: 30, superset: 3 } as const
 
 let compteur = 0
 export const nouvelId = () => `${Date.now().toString(36)}${(compteur++).toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -48,11 +50,13 @@ export function nouvelleLigne(e: Exercice, p: Pick<Profil, 'objectif' | 'niveau'
 export const ECHAUFFEMENT = 8 * 60
 const INSTALLATION = 120
 export function duree(s: Seance, cat: Catalogue): number {
-  return s.exercices.reduce((t, l) => {
+  return s.exercices.reduce((t, l, i) => {
     const e = cat.get(l.exercice)
     const q = (l.min + l.max) / 2
     const effort = e?.unite === 's' ? q : e?.unite === 'm' ? q * (e.id === 'course' ? 0.33 : e.fixe && e.fixe[0] >= 100 ? 0.27 : 1.2) : q * 3.5
-    return t + l.series * effort + (l.series - 1) * l.repos + INSTALLATION
+    // dans un superset, on ne se repose qu'après le dernier
+    const repos = l.groupe && s.exercices[i + 1]?.groupe === l.groupe ? 0 : l.repos
+    return t + l.series * effort + (l.series - 1) * repos + INSTALLATION
   }, s.exercices.length ? ECHAUFFEMENT : 0)
 }
 export const minutes = (s: Seance, cat: Catalogue) => Math.max(5, Math.round(duree(s, cat) / 60 / 5) * 5)
@@ -142,12 +146,69 @@ export const deplacer = <T,>(l: T[], de: number, vers: number): T[] => {
   r.splice(vers, 0, ...r.splice(de, 1))
   return r
 }
-export const changerSeance = (p: Programme, id: string, f: (s: Seance) => Seance): Programme => ({ ...p, seances: p.seances.map((s) => (s.id === id ? f(s) : s)) })
-/** Un autre exercice à la même place : ni la charge officielle ni le poids choisi de l'ancien ne restent. */
+export const changerSeance = (p: Programme, id: string, f: (s: Seance) => Seance): Programme => ({ ...p, seances: p.seances.map((s) => (s.id === id ? ranger(f(s)) : s)) })
+/* ---- Supersets : 2 ou 3 exercices voisins, faits à la suite, puis le repos ---- */
+const sansGroupe = ({ groupe: _, ...l }: Ligne): Ligne => l
+/**
+ * Remet les supersets d'aplomb après n'importe quel changement : seulement des voisins, 2 ou 3 exercices,
+ * autant de séries et le même repos pour tous (ceux du premier). Un exercice resté seul redevient normal.
+ */
+export function regrouper(l: Ligne[]): Ligne[] {
+  const r: Ligne[] = [], vus = new Set<string>()
+  for (let i = 0; i < l.length;) {
+    const g = l[i].groupe
+    let n = 1
+    while (g && n < LIMITES.superset && l[i + n]?.groupe === g) n++
+    if (!g || n < 2 || vus.has(g)) r.push(...l.slice(i, i + n).map(sansGroupe))
+    else r.push(...l.slice(i, i + n).map((x) => ({ ...x, series: l[i].series, repos: l[i].repos })))
+    if (g) vus.add(g)
+    i += n
+  }
+  return r
+}
+const ranger = (s: Seance): Seance => (s.exercices.some((l) => l.groupe) ? { ...s, exercices: regrouper(s.exercices) } : s)
+/** Enchaîne ces exercices avec celui d'où l'on part : ils viennent à côté du premier et prennent ses séries et son repos. Seul, il quitte son superset. */
+export const enchainer = (p: Programme, seance: string, depart: string, ids: string[]): Programme =>
+  changerSeance(p, seance, (s) => {
+    const base = s.exercices.find((l) => l.id === depart)
+    if (!base) return s
+    const l = s.exercices.map((x) => (base.groupe && x.groupe === base.groupe ? sansGroupe(x) : x))
+    const pris = l.filter((x) => x.id === depart || ids.includes(x.id)).slice(0, LIMITES.superset)
+    if (pris.length < 2) return { ...s, exercices: l }
+    const groupe = nouvelId(), premier = l.indexOf(pris[0])
+    const unis = pris.map((x) => ({ ...x, groupe, series: base.series, repos: base.repos }))
+    const reste = (de: Ligne[]) => de.filter((x) => !pris.includes(x))
+    return { ...s, exercices: [...reste(l.slice(0, premier)), ...unis, ...reste(l.slice(premier))] }
+  })
+/** Monte (−1) ou descend (+1) un exercice. Un superset ne se casse pas : au bord, il bouge en entier, et on passe d'un coup par-dessus celui d'à côté. */
+export function bouger(l: Ligne[], i: number, sens: 1 | -1): Ligne[] {
+  const bloc = (k: number): [number, number] => {
+    let a = k, b = k
+    const g = l[k].groupe
+    while (g && l[a - 1]?.groupe === g) a--
+    while (g && l[b + 1]?.groupe === g) b++
+    return [a, b]
+  }
+  const k = i + sens
+  if (k < 0 || k >= l.length) return l
+  if (l[i].groupe && l[i].groupe === l[k].groupe) return deplacer(l, i, k)
+  const [a, b] = bloc(i), [c, d] = bloc(k)
+  return sens > 0 ? [...l.slice(0, a), ...l.slice(c, d + 1), ...l.slice(a, b + 1), ...l.slice(d + 1)] : [...l.slice(0, c), ...l.slice(a, b + 1), ...l.slice(c, d + 1), ...l.slice(b + 1)]
+}
+/** Un autre exercice à la même place : ni la charge officielle ni le poids choisi de l'ancien ne restent. Dans un superset, il garde les séries et le repos du groupe. */
 export const remplacerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
-  changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map(({ kg, poids, ...l }) => (l.id === ligne ? { ...l, ...x } : { ...l, ...(kg !== undefined && { kg }), ...(poids && { poids }) })) }))
+  changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map((a) => {
+    if (a.id !== ligne) return a
+    const { kg: _kg, poids: _poids, deux: _deux, ...l } = a
+    return { ...l, ...x, ...(l.groupe && { series: l.series, repos: l.repos }) }
+  }) }))
 export const changerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
-  changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map((l) => (l.id === ligne ? { ...l, ...x } : l)) }))
+  changerSeance(p, seance, (s) => {
+    const g = s.exercices.find((l) => l.id === ligne)?.groupe
+    // les séries et le repos d'un superset sont communs
+    const commun = { ...(x.series !== undefined && { series: x.series }), ...(x.repos !== undefined && { repos: x.repos }) }
+    return { ...s, exercices: s.exercices.map((l) => (l.id === ligne ? { ...l, ...x } : g && l.groupe === g ? { ...l, ...commun } : l)) }
+  })
 export const programmeVide = (nom: string, p: Profil): Programme => ({ id: nouvelId(), nom, base: signature(p), seances: [], plan: [] })
 /** Une copie indépendante : tout reçoit un nouvel identifiant, pour ne pas mélanger ce qui est fait dans l'un et dans l'autre. */
 export function dupliquer(p: Programme, nom: string, t: number): Programme {
@@ -169,7 +230,7 @@ export const enleverLigne = (p: Programme, seance: string, ligne: string): Progr
 export function toutRegler(p: Programme, cat: Catalogue, r: { gros: Reglage; petit: Reglage }): Programme {
   return {
     ...p,
-    seances: p.seances.map((s) => ({
+    seances: p.seances.map((s) => ranger({
       ...s,
       exercices: s.exercices.map((l) => {
         const e = cat.get(l.exercice)
@@ -199,9 +260,9 @@ export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
       if (l.kg !== undefined && !(typeof l.kg === 'number' && l.kg > 0 && l.kg <= 1000)) return null
       if (l.poids !== undefined && !(l.poids && typeof l.poids.kg === 'number' && l.poids.kg > 0 && l.poids.kg <= 1000 && Number.isFinite(l.poids.le))) return null
       // avant la version 0.17, un exercice mis à la place d'un atelier Hyrox gardait sa charge officielle
-      exercices.push({ id: l.id, exercice: l.exercice, series: l.series, min: l.min, max: l.max, repos: l.repos, ...(l.kg !== undefined && aCharge(l.exercice) && { kg: l.kg }), ...(l.poids && { poids: { kg: l.poids.kg, le: l.poids.le } }) })
+      exercices.push({ id: l.id, exercice: l.exercice, series: l.series, min: l.min, max: l.max, repos: l.repos, ...(l.kg !== undefined && aCharge(l.exercice) && { kg: l.kg }), ...(l.poids && { poids: { kg: l.poids.kg, le: l.poids.le } }), ...(l.deux === true && { deux: true as const }), ...(id(l.groupe) && { groupe: l.groupe }) })
     }
-    seances.push({ id: s.id, nom: s.nom.slice(0, 40), exercices })
+    seances.push(ranger({ id: s.id, nom: s.nom.slice(0, 40), exercices }))
   }
   const plan = lirePlan(p.plan, seances, cat)
   // avant la version 0.13 : un seul programme, sans nom
@@ -221,4 +282,4 @@ export const texteQuantite = (min: number, max: number, u: Exercice['unite']): s
   return (a === b ? `${a}` : `${a} à ${b}`) + (enMin ? '\u00a0min' : u === 'rep' ? '' : `\u00a0${u}`)
 }
 /** kg : le poids que la séance proposera. */
-export const texteLigne = (l: Ligne, e: Exercice, kg: number | null = null) => `${l.series > 1 ? `${l.series}\u00a0×\u00a0` : ''}${texteQuantite(l.min, l.max, e.unite)}${l.series === 1 && e.unite === 'rep' ? '\u00a0répétitions' : ''}${l.kg && (kg === null || kg === l.kg) ? ` à ${texteKg(l.exercice, l.kg)}` : kg ? `, ${texteKg(l.exercice, kg)}` : ''}${l.repos ? `, repos\u00a0${texteRepos(l.repos)}` : ''}`
+export const texteLigne = (l: Ligne, e: Exercice, kg: number | null = null) => `${l.series > 1 ? `${l.series}\u00a0×\u00a0` : ''}${texteQuantite(l.min, l.max, e.unite)}${l.series === 1 && e.unite === 'rep' ? '\u00a0répétitions' : ''}${l.kg && (kg === null || kg === l.kg) ? ` à ${texteKg(l.exercice, l.kg)}` : kg ? `, ${l.deux ? '2\u00a0×\u00a0' : ''}${texteKg(l.exercice, kg)}` : ''}${l.repos ? `, repos\u00a0${texteRepos(l.repos)}` : ''}`

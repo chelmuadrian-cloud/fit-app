@@ -1,6 +1,7 @@
 import { lireDonnees, type Donnees } from './base'
 
 /** 1 : profil. 2 : programme et exercices ajoutés. 3 : séances faites. 4 : achats et habits. 5 : buts atteints. 6 : semaine type et cardio. 7 : plusieurs programmes, objectifs et pesées. 8 : programme Hyrox. 9 : courses complètes. 10 : poids choisi, âge et taille. */
+/* Les supersets et « 2 × » (version 0.18) sont facultatifs et ne changent pas le format : l'app fit-app-v2 ne lit les sauvegardes d'ici que jusqu'au format 10. */
 export const FORMAT = 10
 export type Sauvegarde = { app: 'fit-app'; format: number; creeLe: string } & Omit<Donnees, 'encours' | 'preferences' | 'bilan' | 'photo' | 'sauts'>
 

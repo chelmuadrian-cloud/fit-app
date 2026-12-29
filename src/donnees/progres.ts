@@ -7,7 +7,7 @@ export const forceEstimee = (poids: number, repetitions: number) => (repetitions
 
 export type Mesure = 'poids' | 'volume' | 'force' | 'nombre' | 'total'
 export type Point = { le: number; seance: string; valeur: number }
-type Resume = { le: number; seance: string; series: Serie[] }
+type Resume = { le: number; seance: string; series: Serie[]; deux?: true }
 export type Suivi = { id: string; nom: string; unite: ExerciceFait['unite']; charge: boolean; seances: Resume[] }
 
 export const parDate = (h: SeanceFaite[]) => [...h].sort((a, b) => b.debut - a.debut)
@@ -16,13 +16,13 @@ export const parDate = (h: SeanceFaite[]) => [...h].sort((a, b) => b.debut - a.d
 export function suivis(h: SeanceFaite[]): Suivi[] {
   const r = new Map<string, Suivi>()
   for (const f of parDate(h)) {
-    const vus = new Map<string, Serie[]>()
+    const vus = new Map<string, Serie[]>(), deux = new Set(f.exercices.flatMap((e) => (e.deux ? [e.exercice] : [])))
     for (const e of f.exercices) {
       vus.set(e.exercice, [...(vus.get(e.exercice) ?? []), ...e.series])
       if (!r.has(e.exercice)) r.set(e.exercice, { id: e.exercice, nom: e.nom, unite: e.unite, charge: false, seances: [] })
       if (e.series.some((s) => (s.poids ?? 0) > 0)) r.get(e.exercice)!.charge = true
     }
-    for (const [id, series] of vus) if (series.length) r.get(id)!.seances.unshift({ le: f.debut, seance: f.id, series })
+    for (const [id, series] of vus) if (series.length) r.get(id)!.seances.unshift({ le: f.debut, seance: f.id, series, ...(deux.has(id) && { deux: true as const }) })
   }
   return [...r.values()].filter((s) => s.seances.length)
 }
@@ -31,8 +31,8 @@ export const mesures = (s: Suivi): Mesure[] => (s.unite !== 'rep' ? ['nombre', '
 export const nomMesure = (m: Mesure, s: Suivi) =>
   ({ poids: 'Poids', volume: 'Volume', force: 'Force estimée', nombre: s.unite === 's' ? 'Plus long' : s.unite === 'm' ? 'Plus loin' : 'Répétitions', total: 'Total' })[m]
 export const FORMULES: Record<Mesure, (s: Suivi) => string> = {
-  poids: () => 'Le poids le plus lourd de chaque séance.',
-  volume: () => 'Volume = poids noté × répétitions, additionné sur la séance.',
+  poids: (s) => `Le poids le plus lourd de chaque séance${s.seances.some((x) => x.deux) ? ', pour un haltère' : ''}.`,
+  volume: (s) => `Volume = poids noté × répétitions, additionné sur la séance.${s.seances.some((x) => x.deux) ? ' Avec 2 haltères, les deux comptent.' : ''}`,
   force: () => 'Force estimée sur une répétition = poids × (1 + répétitions ÷ 30). Moins précis au-delà de 12 répétitions.',
   nombre: () => 'La meilleure série de chaque séance.',
   total: () => 'Toutes les séries de la séance additionnées.',
@@ -41,17 +41,17 @@ const uniteMesure = (m: Mesure, s: Suivi) => (m === 'poids' || m === 'volume' ||
 export const texteMesure = (v: number, m: Mesure, s: Suivi) =>
   s.unite === 's' && v >= 120 ? texteSecondes(v) : `${m === 'volume' ? Math.round(v).toLocaleString('fr-CH') : m === 'force' ? texteNombre(Math.round(v * 2) / 2) : texteNombre(v)}\u00a0${uniteMesure(m, s)}`
 
-function mesurer(series: Serie[], m: Mesure): number {
+function mesurer({ series, deux }: Resume, m: Mesure): number {
   const max = (f: (s: Serie) => number) => series.reduce((x, s) => Math.max(x, f(s)), 0)
   if (m === 'poids') return max((s) => s.poids ?? 0)
   if (m === 'force') return max((s) => (s.poids ? forceEstimee(s.poids, s.nombre) : 0))
-  if (m === 'volume') return series.reduce((x, s) => x + (s.poids ?? 0) * s.nombre, 0)
+  if (m === 'volume') return series.reduce((x, s) => x + (s.poids ?? 0) * s.nombre, 0) * (deux ? 2 : 1)
   if (m === 'nombre') return max((s) => s.nombre)
   return series.reduce((x, s) => x + s.nombre, 0)
 }
 /** Les séances où la mesure n'existe pas (poids non noté) ne donnent pas de point. */
 export const points = (s: Suivi, m: Mesure): Point[] =>
-  s.seances.map((x) => ({ le: x.le, seance: x.seance, valeur: mesurer(x.series, m) })).filter((p) => p.valeur > 0)
+  s.seances.map((x) => ({ le: x.le, seance: x.seance, valeur: mesurer(x, m) })).filter((p) => p.valeur > 0)
 
 export type Record_ = { nom: string; valeur: string; le: number }
 /** À égalité, le record garde sa première date. */

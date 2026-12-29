@@ -33,7 +33,7 @@ const poidsMax = (f: Fois) => f.series.reduce<number | null>((m, s) => (s.poids 
 const sousLeBas = (f: Fois, min: number) => f.series.filter((s) => s.nombre < min).length * 2 >= f.series.length
 const alleger = (poids: number, part: number, pas: number) => Math.max(pas, Math.min(poids - pas, Math.round((poids * (1 - part)) / pas) * pas))
 
-export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg'>, e: Exercice, h: SeanceFaite[], t: number, cat?: Catalogue, profil?: Profil | null): Conseil | null {
+export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'deux'>, e: Exercice, h: SeanceFaite[], t: number, cat?: Catalogue, profil?: Profil | null): Conseil | null {
   // un atelier Hyrox garde sa charge officielle : c'est la distance qui progresse (voir hyrox.ts)
   if (l.kg) return null
   const [d, avant] = foisPrecedentes(e.id, h)
@@ -45,7 +45,7 @@ export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg'>, e: E
   const complet = d.series.length >= l.series
   const haut = complet && d.series.every((s) => s.nombre >= l.max)
   const poids = e.charge ? poidsMax(d) : null
-  const kg = (x: number) => `${texteNombre(x)}\u00a0kg`
+  const kg = (x: number) => `${l.deux ? '2\u00a0×\u00a0' : ''}${texteNombre(x)}\u00a0kg`
 
   if (poids !== null && poids > 0 && e.unite === 'rep') {
     const pas = pasPoids(e)
@@ -105,11 +105,11 @@ export function poidsDepart(e: Exercice, d: Pick<Connu, 'pesees' | 'profil'>, t:
 }
 
 /** Ce que la séance proposera : le poids choisi depuis la dernière fois, sinon la progression, sinon un départ prudent. */
-export function proposer(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
+export function proposer(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids' | 'deux'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
   const c = conseiller(l, e, d.historique, t, cat, d.profil)
   if (!e.charge) return c
   const avant = derniereFois(e.id, d.historique)
-  const kg = (x: number) => `${texteNombre(x)}\u00a0kg`
+  const kg = (x: number) => `${l.deux ? '2\u00a0×\u00a0' : ''}${texteNombre(x)}\u00a0kg`
   const nombres = Array.from({ length: Math.max(l.series, 1) }, () => l.min)
   if (l.poids && l.poids.le > (avant?.le ?? 0)) {
     if (c?.poids === l.poids.kg) return c
@@ -118,7 +118,7 @@ export function proposer(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids
   }
   if (c || avant || l.kg || e.unite !== 'rep') return c
   const p = poidsDepart(e, d, t)
-  return p && { poids: p.kg, nombres, depart: true, texte: `Départ prudent\u00a0: ${kg(p.kg)}${PAR_HALTERE.has(e.id) ? ' par haltère' : e.maison?.[0]?.[0] === 'barre' ? ' avec la barre' : ''} (${p.formule}). À ajuster.` }
+  return p && { poids: p.kg, nombres, depart: true, texte: `Départ prudent\u00a0: ${kg(p.kg)}${PAR_HALTERE.has(e.id) && !l.deux ? ' par haltère' : e.maison?.[0]?.[0] === 'barre' ? ' avec la barre' : ''} (${p.formule}). À ajuster.` }
 }
 /** Le poids affiché dans le programme : exactement celui de la première série de la prochaine séance. */
 export const poidsPropose = (l: Ligne, e: Exercice, d: Connu, t: number, cat?: Catalogue): number | null =>

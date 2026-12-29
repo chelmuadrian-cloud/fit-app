@@ -1,7 +1,7 @@
 # Suivi de fit-app
 
 ## Où on en est
-Étapes 1 à 18 (28 décembre 2026) : le poids se choisit dans le programme, l'âge, la taille et la courbe du poids sont dans le personnage. La suite se développe dans le dépôt fit-app-v2 ; ici, seulement ce que le propriétaire demande. Prochaine étape : les retours du propriétaire après de vraies séances (son, fluidité de la 3D, écran qui reste allumé, partage).
+Étapes 1 à 19 (29 décembre 2026) : supersets, nom d'un exercice créé, poids au demi-kilo, « 2 × » pour deux haltères. La suite se développe dans le dépôt fit-app-v2 ; ici, seulement ce que le propriétaire demande. Prochaine étape : les retours du propriétaire après de vraies séances (son, fluidité de la 3D, écran qui reste allumé, partage).
 
 ## Étapes
 | N° | Contenu | État |
@@ -23,7 +23,8 @@
 | 15 | Interface refaite : barre fixe, retour partout, panneaux, contours, moins de texte, police Inter | en ligne |
 | 16 | Programme Hyrox (libre ou avec une date, paliers) et dessins des 53 exercices | en ligne |
 | 17 | Course Hyrox complète, chronométrée étape par étape | en ligne |
-| 18 | Poids dans le programme ; âge, taille et poids dans le personnage ; courbe du poids par semaine, mois et année | à essayer |
+| 18 | Poids dans le programme ; âge, taille et poids dans le personnage ; courbe du poids par semaine, mois et année | en ligne |
+| 19 | Supersets, nom modifiable, demi-kilo, un ou deux poids | à essayer |
 
 Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. Les autres s'ajoutent par petits groupes.
 
@@ -87,7 +88,11 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Taille : facultative. Elle ne change pas les séances ; elle évite un objectif de poids trop bas (18,5 kg par mètre carré, repère de l'OMS pour l'adulte). Avant 18 ans, pas d'objectif de perte de poids. Ce chiffre n'est jamais montré comme une note.
 - Page « Poids » (`src/ecrans/Poids.tsx`) : une seule, ouverte depuis le personnage ou depuis l'objectif « Poids du corps ». Semaine, mois : un point par pesée ; année : la moyenne de chaque mois. L'échelle fait au moins 2 kg. Une pesée se corrige ou s'enlève.
 - Un nombre impossible tapé à la main est ignoré, il ne devient plus le maximum. Un exercice mis à la place d'un atelier Hyrox ne garde plus sa charge officielle.
-- Boutons − et + du poids : 1 kg par toucher, pour tous les exercices (demande du 28 décembre 2026). La charge proposée par la progression garde ses propres sauts (+2,5 kg à la barre).
+- Boutons − et + du poids : 0,5 kg par toucher, doigt maintenu : kilo par kilo (demande du 29 décembre 2026, remplace le pas de 1 kg). La charge proposée par la progression garde ses propres sauts (+2,5 kg à la barre).
+- Superset (`groupe` d'une ligne) : deux ou trois exercices voisins, une série de chacun puis le repos. Se crée dans le panneau d'un exercice ; ceux qu'on choisit viennent se placer à côté. Mêmes tours et même repos pour tout le groupe. `regrouper` remet en ordre après chaque changement ; un groupe abîmé redevient des exercices normaux. Pendant le repos, on corrige chaque exercice du tour. « 1 série » ajoute un tour entier.
+- Un ou deux poids (`deux`) : pastille « 1 × » / « 2 × » à côté de « Poids », pour les haltères, les kettlebells et les exercices créés sans barre. Le poids noté reste celui d'un seul haltère ; seul le volume compte les deux. Les séances déjà faites ne changent pas.
+- Nom d'un exercice créé : le crayon à côté de son titre. Il change aussi dans les séances déjà faites ; les courbes suivent l'identifiant, donc rien ne se perd.
+- La sauvegarde reste au format 10 : `deux` et `groupe` sont facultatifs, et fit-app-v2 refuse un format plus récent. Ne pas l'augmenter sans changer fit-app-v2 d'abord.
 - Valeurs préremplies : le poids de la série précédente du jour, sinon le poids choisi dans le programme s'il a été changé depuis la dernière fois, sinon la progression, sinon la dernière fois, sinon la charge officielle Hyrox, sinon un départ prudent ; les répétitions de la même série la dernière fois.
 - Exercice en secondes : un toucher lance 5 s de mise en place, puis le chronomètre ; un autre l'arrête et note la durée.
 - Bips du repos : à 10 s de la fin, puis 3, 2, 1 et la fin. Ils laissent jouer la musique ; sur iPhone, le mode silencieux les coupe.
@@ -100,7 +105,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Progrès : la liste des séances et un suivi par exercice. Chaque série se corrige ou s'enlève, une séance se supprime ; « Annuler » reste 8 secondes.
 - Courbes : poids le plus lourd, volume et force estimée ; sans poids, meilleure série et total. Force estimée = poids × (1 + répétitions ÷ 30), et le poids lui-même pour une seule répétition.
 - But précis : la meilleure série faite (tractions, pompes, gainage) ou le poids le plus lourd soulevé (squat, développé couché, soulevé de terre).
-- Volume = poids noté × répétitions. Durée : une absence de plus de 15 minutes ne compte que 15 minutes.
+- Volume = poids noté × répétitions (× 2 avec deux haltères). Durée : une absence de plus de 15 minutes ne compte que 15 minutes.
 - Restaurer une sauvegarde remplace le profil et le programme, mais ajoute les séances sans en effacer.
 - Base de données version 2 : fiches « seances ». Sauvegarde format 3.
 - Progression : fourchette de répétitions (par exemple 8 à 12). Haut de la fourchette atteint partout : +2,5 kg proposés. Deux échecs de suite : allègement proposé. Sans matériel : plus de répétitions, puis une variante plus dure.
@@ -117,6 +122,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0, puis contrastes et écran de repos, version 0.17.1.
+- 29 décembre 2026 : étape 19, version 0.18.0.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.

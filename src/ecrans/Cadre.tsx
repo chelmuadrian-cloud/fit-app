@@ -12,6 +12,7 @@ const TRACES = {
   echange: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', suivant: 'M6 5l9 7-9 7zM18 5v14', refaire: 'M4 9h10a5 5 0 0 1 0 10H8M4 9l4-4M4 9l4 4',
   sac: 'M5 8h14l1 12H4zM9 8a3 3 0 0 1 6 0', coupe: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 15v5M8.5 20h7',
   chrono: 'M12 21a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM12 10v4l2.5 1.5M9.5 3h5M12 3v3',
+  crayon: 'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5', lien: 'M9.5 14.5l5-5M11 7l2-2a4.2 4.2 0 0 1 6 6l-2 2M13 17l-2 2a4.2 4.2 0 0 1-6-6l2-2',
   calendrier: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
 } as const
 export type Trace = keyof typeof TRACES
@@ -56,11 +57,17 @@ export function Ecran({ titre, retour, action, entete, pied, classe = '', childr
 
 const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Un panneau qui monte du bas. « OK » quand chaque réglage est déjà pris, une croix quand rien n'est encore fait. Il se ferme avec le bouton, en touchant à côté, en le tirant vers le bas, ou avec le retour du téléphone. */
-export function Feuille({ titre, fermer, bouton = 'OK', pied, children }: { titre: string; fermer: string | (() => void); bouton?: string; pied?: ReactNode; children: ReactNode }) {
+/** Un panneau qui monte du bas. « OK » quand chaque réglage est déjà pris, une croix quand rien n'est encore fait. Il se ferme avec le bouton, en touchant à côté, en le tirant vers le bas, ou avec le retour du téléphone. renommer : le titre se change, avec un crayon à côté. */
+export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, children }: { titre: string; renommer?: (x: string) => void; fermer: string | (() => void); bouton?: string; pied?: ReactNode; children: ReactNode }) {
   const f = useRef<HTMLDialogElement>(null)
   const vivant = useRef(false)
   const tire = useRef<number | null>(null)
+  const [ecrit, setEcrit] = useState<string | null>(null)
+  const nommer = () => {
+    const x = ecrit?.trim()
+    setEcrit(null)
+    if (x && x !== titre) renommer!(x)
+  }
   const partir = () => {
     if (!vivant.current) return
     vivant.current = false
@@ -92,13 +99,14 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, children }: { titr
     <dialog ref={f} className="feuille" aria-label={titre} onCancel={(e) => { e.preventDefault(); partir() }} onClose={partir} onClick={(e) => e.target === f.current && partir()}>
       <div className="feuille-fond">
         <header onPointerDown={(e) => {
-          if ((e.target as Element).closest('button')) return
+          if ((e.target as Element).closest('button,input')) return
           tire.current = e.clientY
           e.currentTarget.setPointerCapture(e.pointerId)
           f.current!.classList.add('tiree')
         }} onPointerMove={bouger} onPointerUp={lacher} onPointerCancel={lacher}>
           {bouton === 'OK' ? <button type="button" className="ok" onClick={partir}>OK</button> : <Rond n="croix" nom={bouton} onClick={partir} />}
-          <h2>{titre}</h2>
+          {renommer && ecrit === null && <Rond n="crayon" nom="Changer le nom" onClick={() => setEcrit(titre)} />}
+          {ecrit === null ? <h2>{titre}</h2> : <input className="nom" aria-label="Nom de l’exercice" autoFocus value={ecrit} maxLength={40} autoComplete="off" enterKeyHint="done" onChange={(e) => setEcrit(e.target.value)} onBlur={nommer} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />}
         </header>
         <div className="feuille-corps">{children}</div>
         {pied && <footer className="pied">{pied}</footer>}

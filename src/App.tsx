@@ -110,15 +110,15 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   if (!d) return null
   const profil = d.profil
   // les programmes : celui qu'on suit et ceux de côté changent ensemble, et s'annulent ensemble
-  const poser = (x: Pick<Ecriture, 'programme' | 'autres'>, texte?: string) => {
+  const poser = (x: Pick<Ecriture, 'programme' | 'autres' | 'perso'>, texte?: string) => {
     setAnnulable(texte ? { texte, refaire: { programme: d.programme, autres: d.autres } } : null)
     enregistrer(x).catch(() => {})
   }
   const changerProgramme = (p: Prog, texte?: string) =>
     poser(d.programme?.id === p.id ? { programme: p } : { autres: d.autres.map((x) => (x.id === p.id ? p : x)) }, texte)
-  const ajouterProgramme = (p: Prog) => {
+  const ajouterProgramme = (p: Prog, avec: Pick<Ecriture, 'perso'> = {}) => {
     // le premier est utilisé tout de suite ; les suivants attendent qu'on le demande
-    poser(d.programme || d.autres.length ? { autres: [...d.autres, p] } : { programme: p })
+    poser({ ...avec, ...(d.programme || d.autres.length ? { autres: [...d.autres, p] } : { programme: p }) })
     // le panneau « Nouveau » laisse sa place au programme
     remplacerPar(`programme/${p.id}`)
   }

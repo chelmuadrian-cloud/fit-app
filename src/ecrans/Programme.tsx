@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import type { Donnees } from '../donnees/base'
+import type { Donnees, Ecriture } from '../donnees/base'
 import { poidsPropose, proposer } from '../donnees/coach'
 import { catalogue, MUSCLES, unOuDeux, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
 import type { Profil } from '../donnees/profil'
@@ -10,6 +10,7 @@ import {
 import type { Exercice } from '../donnees/exercices'
 import { comparables, meilleure, texteTemps, totalDe } from '../donnees/course'
 import { texteKg, versionMaison, type Hyrox } from '../donnees/hyrox'
+import { NOM_PRET, persoPret, programmePret } from '../donnees/pret'
 import { TEMPO, texteNombre, type Preferences } from '../donnees/seance'
 import {
   CARDIO_MINUTES, contenu, etatSemaine, joursDe, JOURS_SEMAINE, journee, nomCardio, nomCase, poserSeance, proposerJours, recuperation, seanceCardio, texteJours, type Case as CaseSemaine,
@@ -28,7 +29,8 @@ type Props = {
   page: string[]
   /** annulable : le message affiché avec le bouton « Annuler ». */
   changer: (p: Prog, annulable?: string) => void
-  ajouter: (p: Prog) => void
+  /** avec : les exercices que ce programme apporte, enregistrés en même temps. */
+  ajouter: (p: Prog, avec?: Pick<Ecriture, 'perso'>) => void
   utiliser: (id: string) => void
   dupliquer: (p: Prog) => void
   supprimer: (p: Prog) => void
@@ -138,6 +140,7 @@ function Nouveau({ d, cat, profil, ajouter, surHyrox }: Props & { cat: Catalogue
       {/* qui a choisi « Hyrox » dans son profil n'a qu'une seule proposition : le vrai programme Hyrox */}
       {profil.objectif !== 'hyrox' && <button className="choix" onClick={() => ajouter({ ...creerProgramme(profil, cat), nom: choisi })}><b>Proposé pour moi</b><span>Séances et jours prêts, à ajuster</span></button>}
       <button className="choix" onClick={() => { surHyrox(choisi === propose ? '' : choisi); remplacerPar('programme/nouveau/hyrox') }}><b>Hyrox</b><span>Les 8 ateliers, avec ou sans date</span></button>
+      <button className="choix" onClick={() => ajouter(programmePret(choisi === propose ? NOM_PRET : choisi, profil), persoPret(d))}><b>{NOM_PRET}</b><span>3 séances en supersets (essai)</span></button>
       <button className="choix" onClick={() => ajouter(programmeVide(choisi, profil))}><b>Vide</b><span>Je crée mes séances</span></button>
     </div>
   )

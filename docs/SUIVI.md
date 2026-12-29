@@ -24,7 +24,8 @@
 | 16 | Programme Hyrox (libre ou avec une date, paliers) et dessins des 53 exercices | en ligne |
 | 17 | Course Hyrox complète, chronométrée étape par étape | en ligne |
 | 18 | Poids dans le programme ; âge, taille et poids dans le personnage ; courbe du poids par semaine, mois et année | en ligne |
-| 19 | Supersets, nom modifiable, demi-kilo, un ou deux poids | à essayer |
+| 19 | Supersets, nom modifiable, demi-kilo, un ou deux poids | en ligne |
+| 20 | Essai : programme prêt « Chest, Back, Leg » | à essayer |
 
 Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. Les autres s'ajoutent par petits groupes.
 
@@ -90,6 +91,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Un nombre impossible tapé à la main est ignoré, il ne devient plus le maximum. Un exercice mis à la place d'un atelier Hyrox ne garde plus sa charge officielle.
 - Boutons − et + du poids : 0,5 kg par toucher, doigt maintenu : kilo par kilo (demande du 29 décembre 2026, remplace le pas de 1 kg). La charge proposée par la progression garde ses propres sauts (+2,5 kg à la barre).
 - Superset (`groupe` d'une ligne) : deux ou trois exercices voisins, une série de chacun puis le repos. Se crée dans le panneau d'un exercice ; ceux qu'on choisit viennent se placer à côté. Mêmes tours et même repos pour tout le groupe. `regrouper` remet en ordre après chaque changement ; un groupe abîmé redevient des exercices normaux. Pendant le repos, on corrige chaque exercice du tour. « 1 série » ajoute un tour entier.
+- Programme prêt (`src/donnees/pret.ts`, essai demandé le 29 décembre 2026) : trois séances en supersets, 4 × 8 à 12, repos 75 s, sans jours ni poids. On l'ajoute par le +, rien n'arrive tout seul. Ses 19 exercices sont ajoutés comme des exercices créés par la personne : ni dessin ni 3D, et fit-app-v2 sait les lire. Pas de vrai drop set, et les avant-bras sont rangés dans « Biceps ».
 - Un ou deux poids (`deux`) : pastille « 1 × » / « 2 × » à côté de « Poids », pour les haltères, les kettlebells et les exercices créés sans barre. Le poids noté reste celui d'un seul haltère ; seul le volume compte les deux. Les séances déjà faites ne changent pas.
 - Nom d'un exercice créé : le crayon à côté de son titre. Il change aussi dans les séances déjà faites ; les courbes suivent l'identifiant, donc rien ne se perd.
 - La sauvegarde reste au format 10 : `deux` et `groupe` sont facultatifs, et fit-app-v2 refuse un format plus récent. Ne pas l'augmenter sans changer fit-app-v2 d'abord.
@@ -122,7 +124,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0, puis contrastes et écran de repos, version 0.17.1.
-- 29 décembre 2026 : étape 19, version 0.18.0.
+- 29 décembre 2026 : étape 19, version 0.18.0, puis étape 20, version 0.19.0.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.
